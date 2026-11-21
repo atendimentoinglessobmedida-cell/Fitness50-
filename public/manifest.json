@@ -1,0 +1,17 @@
+{
+  "name": "Fitness 50",
+  "short_name": "Fitness 50",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f7f8",
+  "theme_color": "#153b50",
+  "description": "Diário de treino e evolução",
+  "icons": [
+    {
+      "src": "/resources/favicon.png",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
