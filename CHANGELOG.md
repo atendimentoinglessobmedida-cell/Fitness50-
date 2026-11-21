@@ -13,3 +13,12 @@
 2. Validar backup com estrutura legada e casos inválidos.
 3. Simular `QuotaExceededError` e confirmar que a importação é cancelada.
 4. Confirmar preservação byte a byte de `fitness50-v1` antes de qualquer migração.
+
+## Continuação da fase 1 e início da fase 3
+- `src/dates.ts`: funções puras para datas civis em UTC.
+- `src/drafts.ts`: armazenamento de rascunhos por semana/dia e identificação de campos.
+- `src/migrations.ts`: migração inicial não destrutiva e idempotente com `schemaVersion=1`.
+- `tests/storage.test.ts`: testes fictícios de backup, validação, rotação, datas, migração e rascunhos.
+- `package.json`: comandos `npm test` e `npm run typecheck`, dependência Vitest.
+- **Ainda não integrado**: `main.ts` continua usando a lógica original; módulos novos não alteram dados reais.
+- **Verificação pendente**: build, typecheck e testes não executados neste ambiente; conferir compatibilidade antes de mesclar.
