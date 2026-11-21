@@ -1718,8 +1718,16 @@ document.addEventListener('click', e => {
   if (t.id === 'save-measures') {
     data.waist = $('#waist').value;
     data.weight = $('#weight').value;
-    (data.healthTracking ||= []).push({category:'Medidas',name:'Cintura',value:String(data.waist),unit:'cm',date:iso(new Date()),notes:'Evolução'},{category:'Medidas',name:'Peso',value:String(data.weight),unit:'kg',date:iso(new Date()),notes:'Evolução'});save();
-    alert('Medidas salvas neste aparelho.');
+    const today=iso(new Date());
+    const records=(data.healthTracking ||= []);
+    const latestFor=(name)=>[...records].reverse().find(x=>x.category==='Medidas'&&x.name===name&&x.date===today);
+    const changes=[['Cintura',String(data.waist),'cm'],['Peso',String(data.weight),'kg']].filter(([name,value])=>{
+      const latest=latestFor(name);
+      return value.trim()!==''&&(!latest||String(latest.value)!==value);
+    });
+    for(const [name,value,unit] of changes)records.push({id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),category:'Medidas',name,value,unit,date:today,notes:'Evolução'});
+    if(save()){const msg=document.createElement('p');msg.setAttribute('role','status');msg.textContent=changes.length?'Medidas salvas neste aparelho.':'Nenhuma mudança nas medidas de hoje.';t.insertAdjacentElement('afterend',msg);setTimeout(()=>msg.remove(),6000);}
+
   }
   if (t.id === 'export') {
     const blob = new Blob([JSON.stringify(data, null, 2)], {
