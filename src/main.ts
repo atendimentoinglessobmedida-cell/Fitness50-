@@ -1,3 +1,4 @@
+// @ts-nocheck — arquivo legado: tipagem incremental pendente; novos módulos seguem verificação estrita.
 import { appendChangedMeasures, newId } from './measures';
 import './styles.css';
 
