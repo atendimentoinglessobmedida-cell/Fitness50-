@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fitness 50</title>
+    <meta name="theme-color" content="#153b50" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" href="/resources/favicon.png" />
+    <link rel="apple-touch-icon" href="/resources/favicon.png" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <h1><img src="/resources/favicon.png" alt="Ícone Fitness 50" style="height:42px;width:42px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:8px" />Fitness 50</h1>
+        <p>Seu treino. Sua evolução.</p>
+        <button id="beta-back" hidden>← Voltar</button>
+      </div>
+    </header>
+    <main>
+      <nav id="tabs"></nav>
+      <div id="content"></div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
