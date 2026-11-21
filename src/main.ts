@@ -1,3 +1,4 @@
+import { appendChangedMeasures, newId } from './measures';
 import './styles.css';
 
 const DAYS = [
@@ -1688,7 +1689,7 @@ document.addEventListener('click', e => {
   if (t.id === 'save-class') {
     const name=$('#class-name').value.trim(), time=$('#class-time').value;
     if (!name || !time) { alert('Informe modalidade e horário confirmado.'); return; }
-    (data.bluefitClasses ||= []).push({name,day:$('#class-day').value,time});
+    (data.bluefitClasses ||= []).push({id:newId(),name,day:$('#class-day').value,time});
     save(); render();
   }
   if (t.dataset.removeClass !== undefined) {
@@ -1709,7 +1710,7 @@ document.addEventListener('click', e => {
   if (t.id === 'save-lab') {
     const name=$('#lab-name').value.trim(), value=$('#lab-value').value.trim(), date=$('#lab-date').value;
     if (!name || !value || !date) { alert('Preencha data, nome e resultado do exame.'); return; }
-    (data.labs ||= []).push({date,name,value,unit:$('#lab-unit').value,reference:$('#lab-reference').value,notes:$('#lab-notes').value});
+    (data.labs ||= []).push({id:newId(),date,name,value,unit:$('#lab-unit').value,reference:$('#lab-reference').value,notes:$('#lab-notes').value});
     save(); render();
   }
   if (t.dataset.deleteLab !== undefined) {
@@ -1719,14 +1720,10 @@ document.addEventListener('click', e => {
     data.waist = $('#waist').value;
     data.weight = $('#weight').value;
     const today=iso(new Date());
-    const records=(data.healthTracking ||= []);
-    const latestFor=(name)=>[...records].reverse().find(x=>x.category==='Medidas'&&x.name===name&&x.date===today);
-    const changes=[['Cintura',String(data.waist),'cm'],['Peso',String(data.weight),'kg']].filter(([name,value])=>{
-      const latest=latestFor(name);
-      return value.trim()!==''&&(!latest||String(latest.value)!==value);
-    });
-    for(const [name,value,unit] of changes)records.push({id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),category:'Medidas',name,value,unit,date:today,notes:'Evolução'});
-    if(save()){const msg=document.createElement('p');msg.setAttribute('role','status');msg.textContent=changes.length?'Medidas salvas neste aparelho.':'Nenhuma mudança nas medidas de hoje.';t.insertAdjacentElement('afterend',msg);setTimeout(()=>msg.remove(),6000);}
+    const previous=data.healthTracking||[];
+    const updated=appendChangedMeasures(previous,today,String(data.weight),String(data.waist));
+    data.healthTracking=updated;
+    if(save()){const msg=document.createElement('p');msg.setAttribute('role','status');msg.textContent=updated.length>previous.length?'Medidas salvas neste aparelho.':'Nenhuma mudança nas medidas de hoje.';t.insertAdjacentElement('afterend',msg);setTimeout(()=>msg.remove(),6000);}
 
   }
   if (t.id === 'export') {
