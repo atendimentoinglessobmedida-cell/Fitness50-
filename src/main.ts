@@ -120,7 +120,7 @@ const save = () => {
   if(!notice){notice=document.createElement('div');notice.id='storage-failure-notice';notice.setAttribute('role','alert');notice.style.cssText='position:fixed;z-index:9999;bottom:16px;left:16px;right:16px;padding:16px;background:#7f1d1d;color:white;border-radius:12px;box-shadow:0 4px 24px #0005';document.body.appendChild(notice);}
   notice.textContent='Não foi possível salvar a última alteração neste aparelho. Não feche a página. ';
   const button=document.createElement('button');button.textContent='Exportar agora';button.type='button';button.style.cssText='margin-left:8px;padding:10px;border-radius:8px;background:white;color:#7f1d1d';
-  button.addEventListener('click',()=>document.querySelector('#export')?.click());
+  button.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='fitness50-resgate-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   notice.appendChild(button);return false;
  }
 };
