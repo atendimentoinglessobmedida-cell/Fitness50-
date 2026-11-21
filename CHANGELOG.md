@@ -29,3 +29,9 @@
 - `src/main.ts` na ação de salvar treino: rascunho é descartado somente se a gravação retornar sucesso; caso contrário, permanece editável.
 - **Risco conhecido:** outros fluxos legados continuam usando `save()` sem checar o retorno; a integração completa da camada de armazenamento ainda não terminou. A gravação continua no localStorage original.
 - **Validação:** commits confirmados no GitHub, mas `npm run build`, `npm test` e testes manuais não foram executados. Não mesclar em produção.
+
+## Continuação — medidas e verificação automatizada
+- `src/main.ts` (ação `save-measures`): impede duplicação no mesmo dia quando peso/cintura não mudaram, adiciona UUID aos novos registros e usa mensagem `role=status` em vez de `alert` nesse fluxo.
+- `.github/workflows/verify.yml`: GitHub Actions apenas na branch `melhorias-seguras-fase1`, com `npm install`, `npm run build`, `npm test` e `npm run typecheck`. Não faz deploy.
+- **Riscos pendentes**: medidas legadas não ganham ID automaticamente; exclusões por índice e outros registros ainda precisam de migração testada. O estado em memória pode divergir do disco após falha de gravação; a mensagem de falha e exportação emergencial ajudam a recuperar, mas não resolvem integralmente esse risco.
+- **Verificação**: workflow enviado, resultado de execução ainda não confirmado. Nenhuma afirmação de testes aprovados.
