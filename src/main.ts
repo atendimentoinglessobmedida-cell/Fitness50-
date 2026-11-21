@@ -115,8 +115,30 @@ let data = stored();
 const save = () => {try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){alert('Falha ao salvar. Exporte seus dados.');}};
 try{const original=localStorage.getItem(KEY);if(original&&!localStorage.getItem('fitness50-backup-20261121'))localStorage.setItem('fitness50-backup-20261121',original);}catch(e){console.warn(e)}
 const DRAFT_KEY='fitness50-draft-v3';let dirty=false;
-function keepDraft(){if(tab!=='semana'||!document.querySelector('#exercise-list'))return;const fields=Array.from(document.querySelectorAll('#content input,#content textarea,#content select')).map(el=>({value:el.value,checked:el.checked}));try{localStorage.setItem(DRAFT_KEY,JSON.stringify({id:week+':'+day,fields}));dirty=true;}catch(e){console.warn(e)}}
-function restoreDraft(){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(!d||d.id!==week+':'+day)return;document.querySelectorAll('#content input,#content textarea,#content select').forEach((el,i)=>{if(!d.fields[i])return;if(el.type==='checkbox')el.checked=d.fields[i].checked;else el.value=d.fields[i].value;});dirty=true;}catch(e){console.warn(e)}}
+function keepDraft(){
+ if(tab!=='semana'||!document.querySelector('#exercise-list'))return;
+ const fields={};
+ document.querySelectorAll('#content input,#content textarea,#content select').forEach(el=>{
+  const key=el.getAttribute('data-field')||el.id||el.name;
+  if(key)fields[key]={value:el.value,checked:el.checked};
+ });
+ try{localStorage.setItem('fitness50-draft-v4-'+week+'-'+day,JSON.stringify(fields));dirty=true;}catch(e){console.warn('Rascunho não salvo',e)}
+}
+function restoreDraft(){
+ try{
+  const raw=localStorage.getItem('fitness50-draft-v4-'+week+'-'+day);
+  if(!raw)return;
+  const fields=JSON.parse(raw);
+  document.querySelectorAll('#content input,#content textarea,#content select').forEach(el=>{
+   const key=el.getAttribute('data-field')||el.id||el.name;
+   if(!key||!Object.prototype.hasOwnProperty.call(fields,key))return;
+   const field=fields[key];
+   if(el.type==='checkbox')el.checked=Boolean(field.checked);
+   else if(typeof field.value==='string')el.value=field.value;
+  });
+  dirty=true;
+ }catch(e){console.warn('Rascunho inválido',e)}
+}
 function go(next){if(tab==='semana'&&dirty)keepDraft();if(tab!==next)navigationHistory.push(tab);tab=next;render();window.scrollTo(0,0)}
 window.addEventListener('beforeunload',()=>{if(tab==='semana'&&dirty)keepDraft()});
 const $ = s => document.querySelector(s);
@@ -1649,7 +1671,7 @@ document.addEventListener('click', e => {
     r.distance = $('#distance').value;
     r.savedAt = new Date().toISOString();
     (data.weeks[week] ||= {})[day] = r;
-    save();try{localStorage.removeItem(DRAFT_KEY)}catch{}dirty=false;render();$('#saved').textContent='Treino salvo neste aparelho ✓';
+    save();try{localStorage.removeItem('fitness50-draft-v4-'+week+'-'+day)}catch{}dirty=false;render();$('#saved').textContent='Treino salvo neste aparelho ✓';
   }
   if (t.dataset.agendaDay !== undefined) { data.agendaDay=Number(t.dataset.agendaDay); save(); render(); }
   if (t.id === 'save-class') {
