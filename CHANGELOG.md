@@ -35,3 +35,11 @@
 - `.github/workflows/verify.yml`: GitHub Actions apenas na branch `melhorias-seguras-fase1`, com `npm install`, `npm run build`, `npm test` e `npm run typecheck`. Não faz deploy.
 - **Riscos pendentes**: medidas legadas não ganham ID automaticamente; exclusões por índice e outros registros ainda precisam de migração testada. O estado em memória pode divergir do disco após falha de gravação; a mensagem de falha e exportação emergencial ajudam a recuperar, mas não resolvem integralmente esse risco.
 - **Verificação**: workflow enviado, resultado de execução ainda não confirmado. Nenhuma afirmação de testes aprovados.
+
+## Continuação — medidas testáveis e diagnóstico de CI
+- `src/measures.ts`: função pura para adicionar apenas medidas alteradas, preservando registros antigos.
+- `src/main.ts`: usa o novo helper e atribui IDs aos novos exames e aulas; registros existentes não são regravados.
+- `tests/measures.test.ts`: testes fictícios para duplicação, alteração parcial e preservação de histórico.
+- `src/styles.css` linha 191: fechamento de bloco CSS incompleto, após diagnóstico de erro no GitHub Actions.
+- **Diagnóstico confirmado**: execução GitHub Actions 44934108264 falhou em `npm run build` com `CssSyntaxError: Unclosed block`; testes e typecheck foram pulados nessa execução.
+- **Atenção**: o arquivo CSS disponível no repositório tinha somente 200 linhas e terminava no meio de uma regra; o fechamento sintático não garante que todos os estilos do projeto original tenham sido preservados. Não publicar sem comparar o CSS original.
