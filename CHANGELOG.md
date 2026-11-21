@@ -22,3 +22,10 @@
 - `package.json`: comandos `npm test` e `npm run typecheck`, dependência Vitest.
 - **Ainda não integrado**: `main.ts` continua usando a lógica original; módulos novos não alteram dados reais.
 - **Verificação pendente**: build, typecheck e testes não executados neste ambiente; conferir compatibilidade antes de mesclar.
+
+## Continuação — integração inicial no aplicativo (branch de desenvolvimento)
+- `src/main.ts` linhas aproximadamente 117–155: rascunhos agora são separados por semana e dia e identificados por `data-field`, `id` ou `name`, em vez da posição dos campos. Campos sem identificador ainda exigem adaptação da interface.
+- `src/main.ts` próximo à função `save`: falha de gravação exibe aviso acessível com exportação emergencial de JSON, sem `alert`.
+- `src/main.ts` na ação de salvar treino: rascunho é descartado somente se a gravação retornar sucesso; caso contrário, permanece editável.
+- **Risco conhecido:** outros fluxos legados continuam usando `save()` sem checar o retorno; a integração completa da camada de armazenamento ainda não terminou. A gravação continua no localStorage original.
+- **Validação:** commits confirmados no GitHub, mas `npm run build`, `npm test` e testes manuais não foram executados. Não mesclar em produção.
