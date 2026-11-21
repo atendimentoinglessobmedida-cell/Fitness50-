@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Peloton no desafio de 10 km",
+    "description": "Verifica referências Peloton e preservação dos treinos existentes.",
+    "sanity": true,
+    "viewport": "mobile",
+    "covers": [
+      "corridas de quarta sábado domingo",
+      "links Peloton",
+      "core",
+      "transferência para sexta",
+      "preservação de musculação"
+    ],
+    "steps": [
+      "Abrir Desafio 10 KM",
+      "Conferir links Peloton de corrida e core em cada dia",
+      "Transferir intervalado para sexta",
+      "Verificar que a musculação não foi alterada"
+    ],
+    "expected": "Links e instruções de core aparecem nos três dias; treinos e histórico de força permanecem intactos."
+  },
+  {
+    "name": "Persistência da corrida",
+    "description": "Verifica registro independente do desafio após recarregar.",
+    "viewport": "desktop",
+    "covers": [
+      "registro independente",
+      "10 semanas"
+    ],
+    "steps": [
+      "Selecionar semana 2",
+      "Salvar distância e duração",
+      "Recarregar a página"
+    ],
+    "expected": "Registro salvo no desafio, sem alterar o histórico de força."
+  }
+]
