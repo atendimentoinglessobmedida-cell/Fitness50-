@@ -60,3 +60,10 @@
 - `src/main.ts`, tela `Mais`: nova seção de privacidade e importação JSON com limite de 10 MB, validação de estrutura, resumo de semanas/treinos/atividades/período e confirmação antes da substituição.
 - A importação usa `importConfirmed` de `src/storage.ts`: exige backup prévio bem-sucedido, grava o arquivo validado e recarrega para sincronizar a memória.
 - **Riscos**: a importação ainda precisa de teste automatizado de interface; backups com estrutura antiga diferente de `weeks` e `weekPlans` são recusados, não convertidos. O botão de confirmação exige cuidado com registros atuais. Não publicar antes de testes de regressão.
+
+## Continuação — 22/11/2026
+- Resultado confirmado do GitHub Actions: commit `28bf6021` passou em build, 10 testes Vitest e typecheck.
+- `src/main.ts`: corrigida a posição da diretiva temporária `@ts-nocheck`, anteriormente ineficaz por ficar após um import. A dívida técnica permanece documentada.
+- `src/storage.ts`: importação agora mantém backups existentes até a gravação bem-sucedida do novo estado. Falha de escrita preserva o backup pré-importação e os dados originais.
+- `tests/storage.test.ts`: teste de falha simulada de gravação para verificar preservação do estado e do backup.
+- **Pendências**: CI da nova revisão ainda não confirmado; validação visual, PWA, exclusão por ID/undo, modularização e ZIP final não concluídos.
