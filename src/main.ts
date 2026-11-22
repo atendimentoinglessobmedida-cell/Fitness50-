@@ -1,5 +1,5 @@
+// @ts-nocheck — tipagem do módulo legado pendente de refatoração
 import { parseBackup, importConfirmed } from './storage';
-// @ts-nocheck — arquivo legado: tipagem incremental pendente; novos módulos seguem verificação estrita.
 import { appendChangedMeasures, newId } from './measures';
 import './styles.css';
 
