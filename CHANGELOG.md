@@ -55,3 +55,8 @@
 - `tests/measures.test.ts`: removido uso de `Array.at` incompatível com o target TypeScript.
 - `src/main.ts`: adicionado lembrete semanal não bloqueante de exportação JSON com opção de adiar. O lembrete não modifica os registros fitness.
 - **Não concluído**: integração integral de storage/importação com prévia, undo por ID, modularização de views, tipagem do main legado, PWA offline, testes visuais e ZIP. Nenhum deploy.
+
+## Importação com conferência explícita
+- `src/main.ts`, tela `Mais`: nova seção de privacidade e importação JSON com limite de 10 MB, validação de estrutura, resumo de semanas/treinos/atividades/período e confirmação antes da substituição.
+- A importação usa `importConfirmed` de `src/storage.ts`: exige backup prévio bem-sucedido, grava o arquivo validado e recarrega para sincronizar a memória.
+- **Riscos**: a importação ainda precisa de teste automatizado de interface; backups com estrutura antiga diferente de `weeks` e `weekPlans` são recusados, não convertidos. O botão de confirmação exige cuidado com registros atuais. Não publicar antes de testes de regressão.
