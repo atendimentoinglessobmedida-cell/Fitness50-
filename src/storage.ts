@@ -6,17 +6,20 @@ export interface BackupSummary { weeks: number; completedDays: number; extraActi
 export type StorageResult = { ok: true } | { ok: false; reason: string };
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 export function validateData(value: unknown): value is FitnessData {
-  if (!isRecord(value) || !isRecord(value.weeks) || !isRecord(value.weekPlans)) return false;
+  if (!isRecord(value)) return false;
+  const weeks = value.weeks;
+  const weekPlans = value.weekPlans;
+  if (!isRecord(weeks) || !isRecord(weekPlans)) return false;
   if (value.schemaVersion !== undefined && (!Number.isInteger(value.schemaVersion) || (value.schemaVersion as number) < 0)) return false;
-  if (Object.keys(value.weeks).some(k => !/^\d{4}-\d{2}-\d{2}$/.test(k) || !isRecord(value.weeks[k]))) return false;
-  if (Object.keys(value.weekPlans).some(k => !/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(value.weekPlans[k]))) return false;
+  if (Object.keys(weeks).some(k => !/^\d{4}-\d{2}-\d{2}$/.test(k) || !isRecord(weeks[k]))) return false;
+  if (Object.keys(weekPlans).some(k => !/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(weekPlans[k]))) return false;
   return true;
 }
 export function summarizeData(data: FitnessData): BackupSummary {
   const dates = Object.keys(data.weeks).sort();
   let completedDays = 0;
   for (const week of Object.values(data.weeks)) if (isRecord(week)) for (const day of Object.values(week)) if (isRecord(day) && typeof day.savedAt === 'string') completedDays++;
-  return { weeks: dates.length, completedDays, extraActivities: Array.isArray(data.extraActivities) ? data.extraActivities.length : 0, firstWeek: dates[0] ?? null, lastWeek: dates.at(-1) ?? null };
+  return { weeks: dates.length, completedDays, extraActivities: Array.isArray(data.extraActivities) ? data.extraActivities.length : 0, firstWeek: dates[0] ?? null, lastWeek: dates[dates.length - 1] ?? null };
 }
 export function parseBackup(json: string): { data: FitnessData; summary: BackupSummary } {
   const value: unknown = JSON.parse(json);
