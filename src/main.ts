@@ -1569,6 +1569,35 @@ document.addEventListener('change', e => {
   if (t.id === 'library-muscle') { data.libraryMuscle = t.value; save(); renderLibrary(); }
   if (t.id === 'library-equipment') { data.libraryEquipment = t.value; save(); renderLibrary(); }
 });
+// Lembrete discreto e não bloqueante para exportação semanal.
+function remindWeeklyExport(){
+ try{
+  const key='fitness50-last-export-reminder';
+  const last=Number(localStorage.getItem(key)||0);
+  if(Date.now()-last<7*24*60*60*1000)return;
+  const notice=document.createElement('aside');
+  notice.setAttribute('role','status');
+  notice.style.cssText='margin:12px;padding:12px;border:1px solid #9ac4c7;border-radius:12px;background:#e9f5f4;color:#174957';
+  const label=document.createElement('span');
+  label.textContent='Lembrete semanal: exporte uma cópia dos seus treinos e registros. ';
+  const action=document.createElement('button');
+  action.textContent='Exportar dados';
+  action.type='button';
+  action.addEventListener('click',()=>{
+   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');a.href=url;a.download='fitness50-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+   try{localStorage.setItem(key,String(Date.now()))}catch{}
+   notice.remove();
+  });
+  const dismiss=document.createElement('button');
+  dismiss.type='button';dismiss.textContent='Lembrar depois';
+  dismiss.addEventListener('click',()=>{try{localStorage.setItem(key,String(Date.now()))}catch{}notice.remove()});
+  notice.append(label,action,dismiss);
+  document.querySelector('#content')?.prepend(notice);
+ }catch(e){console.warn('Lembrete de exportação indisponível',e)}
+}
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'library-search') {
@@ -1744,3 +1773,4 @@ document.addEventListener('input', e => {
     $('#effort-label').textContent = e.target.value + '/10';
 });
 render();
+remindWeeklyExport();
