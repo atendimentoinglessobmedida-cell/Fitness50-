@@ -49,3 +49,9 @@
 - **GitHub Actions 44934225993**: `npm install`, `npm run build` e `npm test` passaram; `npm run typecheck` falhou com erros extensos no `src/main.ts` legado.
 - `src/main.ts`: marcado temporariamente com `@ts-nocheck` para isolar a dívida de tipagem legada. **Isso NÃO significa que a aplicação esteja integralmente tipada**; os módulos novos continuam sujeitos à checagem de tipos.
 - **Risco/pendência**: remover a supressão após dividir o arquivo e tipar seus componentes; validar o workflow da branch e testes visuais antes de publicar.
+
+## Execução do prompt mestre — nova rodada
+- Diagnóstico da execução 44934628182: build e Vitest aprovados; typecheck falhou em `src/storage.ts` por estreitamento de `unknown` e uso de `Array.at` incompatível com o target. Corrigidos ambos em `src/storage.ts`.
+- `tests/measures.test.ts`: removido uso de `Array.at` incompatível com o target TypeScript.
+- `src/main.ts`: adicionado lembrete semanal não bloqueante de exportação JSON com opção de adiar. O lembrete não modifica os registros fitness.
+- **Não concluído**: integração integral de storage/importação com prévia, undo por ID, modularização de views, tipagem do main legado, PWA offline, testes visuais e ZIP. Nenhum deploy.
