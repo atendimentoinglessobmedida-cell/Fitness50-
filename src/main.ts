@@ -1,3 +1,4 @@
+import { parseBackup, importConfirmed } from './storage';
 // @ts-nocheck — arquivo legado: tipagem incremental pendente; novos módulos seguem verificação estrita.
 import { appendChangedMeasures, newId } from './measures';
 import './styles.css';
@@ -1080,7 +1081,7 @@ function renderHome(){
 }
 function renderMore(){
  const list=[['biblioteca','Biblioteca de exercícios'],['vídeos','Videoaulas e pausas'],['histórico','Histórico de treinos'],['conquistas','Conquistas'],['alimentação','Alimentação'],['saúde','Saúde'],['ideias','Ideias + Bluefit'],['spotify','Spotify'],['agenda','Agenda integrada'],['planejamento','Planejamento semanal'],['desafio10k','Desafio 10 km']];
- $('#content').innerHTML='<section class="panel"><h2>Mais recursos</h2><p>Todos os módulos do Fitness 50 original continuam disponíveis.</p>'+list.map(([id,name])=>'<button class="beta-more-item" data-go="'+id+'">'+name+' <span>→</span></button>').join('')+'</section>';
+ $('#content').innerHTML='<section class="panel"><h2>Mais recursos</h2><p>Todos os módulos do Fitness 50 original continuam disponíveis.</p>'+list.map(([id,name])=>'<button class="beta-more-item" data-go="'+id+'">'+name+' <span>→</span></button>').join('')+'</section><section class="panel"><h3>Dados e privacidade</h3><p>Os registros de saúde e treino ficam neste navegador. Arquivos exportados podem conter informações sensíveis: guarde-os em local privado.</p><button class="secondary" id="export">Exportar meus dados</button><label for="backup-file">Selecionar backup JSON para conferir<input id="backup-file" type="file" accept=".json,application/json"></label><div id="backup-preview" role="status"></div><button class="secondary" id="confirm-import" disabled>Confirmar importação após conferência</button></section>';
 }
 function renderActivity(){
  const selectedDate=shift(week,day);
@@ -1598,6 +1599,34 @@ function remindWeeklyExport(){
   document.querySelector('#content')?.prepend(notice);
  }catch(e){console.warn('Lembrete de exportação indisponível',e)}
 }
+let pendingImport=null;
+document.addEventListener('change',async e=>{
+ if(e.target?.id!=='backup-file')return;
+ pendingImport=null;
+ const preview=document.querySelector('#backup-preview'),confirmButton=document.querySelector('#confirm-import');
+ confirmButton.disabled=true;
+ const file=e.target.files?.[0];
+ if(!file){preview.textContent='Nenhum arquivo selecionado.';return;}
+ if(file.size>10*1024*1024){preview.textContent='Arquivo muito grande (limite 10 MB).';return;}
+ try{
+  const json=await file.text();
+  const result=parseBackup(json);
+  pendingImport=json;
+  preview.textContent='Backup válido. Semanas: '+result.summary.weeks+'; treinos concluídos: '+result.summary.completedDays+'; atividades extras: '+result.summary.extraActivities+'. Período: '+(result.summary.firstWeek||'não informado')+' a '+(result.summary.lastWeek||'não informado')+'. IMPORTANTE: confirmar substituirá os dados atuais depois de criar uma cópia de segurança.';
+  confirmButton.disabled=false;
+ }catch(error){preview.textContent='Arquivo inválido: '+String(error)}
+});
+document.addEventListener('click',e=>{
+ if(e.target?.id!=='confirm-import')return;
+ if(!pendingImport)return;
+ if(!window.confirm('Importar este backup? Os dados atuais serão copiados antes da substituição. Confirme somente após conferir o resumo.'))return;
+ const result=importConfirmed(pendingImport);
+ if(!result.ok){document.querySelector('#backup-preview').textContent=result.reason;return;}
+ // Não usar save() aqui: a importação já foi gravada, e as migrações são executadas na próxima abertura.
+ pendingImport=null;
+ window.alert('Backup importado com sucesso. A página será recarregada para atualizar todos os módulos.');
+ window.location.reload();
+});
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'library-search') {
