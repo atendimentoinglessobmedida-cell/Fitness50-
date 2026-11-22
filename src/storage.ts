@@ -52,9 +52,25 @@ export function rotateBackups(storage: Storage = localStorage, now: number = Dat
 export function importConfirmed(json: string, storage: Storage = localStorage): StorageResult {
   let parsed: ReturnType<typeof parseBackup>;
   try { parsed = parseBackup(json); } catch (error) { return { ok: false, reason: String(error) }; }
-  const backup = rotateBackups(storage);
-  if (!backup.ok) return backup;
-  return writeStored(parsed.data, storage);
+  // Nunca eliminar backups antigos antes de confirmar a escrita do novo estado.
+  const current = storage.getItem(STORAGE_KEY);
+  let backupKey: string | null = null;
+  if (current !== null) {
+    try {
+      backupKey = BACKUP_PREFIX + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      storage.setItem(backupKey, current);
+    } catch (error) {
+      return { ok: false, reason: 'Não foi possível proteger os dados atuais: ' + String(error) };
+    }
+  }
+  const result = writeStored(parsed.data, storage);
+  if (!result.ok) return result; // Mantém o backup de segurança mesmo em caso de falha.
+  try {
+    const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i))
+      .filter((k): k is string => Boolean(k?.startsWith(BACKUP_PREFIX))).sort().reverse();
+    for (const stale of keys.slice(2)) storage.removeItem(stale);
+  } catch { /* Falha de limpeza não deve desfazer uma importação já concluída. */ }
+  return { ok: true };
 }
 export async function requestPersistentStorage(): Promise<boolean> {
   try { return typeof navigator !== 'undefined' && Boolean(navigator.storage?.persist) && await navigator.storage.persist(); }
