@@ -11,7 +11,7 @@ describe('medidas corporais',()=>{
   const once=appendChangedMeasures([],date,'90','92',()=> 'id-1');
   const next=appendChangedMeasures(once,date,'91','92',()=> 'id-2');
   expect(next).toHaveLength(3);
-  expect(next.at(-1)?.name).toBe('Peso');
+  expect(next[next.length - 1]?.name).toBe('Peso');
   expect(once).toHaveLength(2);
  });
  it('não altera registros históricos de dias anteriores',()=>{
