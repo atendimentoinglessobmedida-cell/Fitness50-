@@ -1,3 +1,4 @@
+/* Generated using AppDeploy UI skill */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
 /* Fitness 50 refreshed shell — original data model and history unchanged */
 /* Modernized day-by-day workout experience */
@@ -241,3 +242,57 @@ select { width: 100%; margin-top: 6px; padding: 11px; border: 1px solid #d4e0e5;
   font-size: 13px;
   margin-top: 9px;
 }
+
+/* Fitness 50: shared styling for navigation and workout controls. */
+:root {
+  --fitness-ink: #193448;
+  --fitness-action: #116b73;
+  --fitness-focus: #105c67;
+  --fitness-line: #d6e1e6;
+}
+
+#tabs button,
+.days button,
+.primary,
+.secondary,
+.library-chips button,
+.health-nav button,
+.planning-grid button,
+.history-calendar button {
+  min-height: 44px;
+}
+
+#tabs button,
+.days button {
+  border-radius: 12px;
+  font-size: 0.875rem;
+}
+
+.primary {
+  background: var(--fitness-action);
+}
+
+.secondary {
+  background: #e2eef0;
+  color: var(--fitness-ink);
+  box-shadow: inset 0 0 0 1px var(--fitness-line);
+}
+
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--fitness-focus);
+  outline-offset: 2px;
+}
+
+:where(#tabs, .days, .library-chips) {
+  scroll-padding-inline: 4px;
+}
+
+#fitness-location {
+  margin: 0 0 12px;
+  color: var(--fitness-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+#fitness-location[hidden] { display: none; }
+#beta-back { min-height: 44px; white-space: normal; }
