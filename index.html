@@ -18,8 +18,9 @@
         <button id="beta-back" hidden>← Voltar</button>
       </div>
     </header>
-    <main>
-      <nav id="tabs"></nav>
+    <main id="fitness-main" tabindex="-1">
+      <nav id="tabs" aria-label="Navegação principal"></nav>
+      <p id="fitness-location" hidden></p>
       <div id="content"></div>
     </main>
     <script type="module" src="./src/main.ts"></script>

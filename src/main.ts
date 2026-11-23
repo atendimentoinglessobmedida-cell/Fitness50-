@@ -1087,35 +1087,38 @@ function renderActivity(){
  const selectedDate=shift(week,day);
  $('#content').innerHTML='<section class="panel"><div class="beta-eyebrow">REGISTRO RÁPIDO</div><h2>Adicionar atividade · '+escapeHTML(DAYS[day][0])+'</h2><p>Registro vinculado a <b>'+escapeHTML(selectedDate)+'</b>, sem alterar os treinos anteriores. Para mudar a data, volte a Meu treino e escolha o dia.</p><label>Modalidade<select id="extra-type"><option>Musculação</option><option>Corrida</option><option>Caminhada</option><option>Bike Indoor</option><option>Funcional</option><option>Mobilidade</option><option>Outra</option></select></label><label>Data<input id="extra-date" type="date" value="'+escapeHTML(selectedDate)+'" readonly></label><label>Duração (min)<input id="extra-minutes" type="number" min="1"></label><label>Observações<textarea id="extra-notes" placeholder="Distância, intensidade, exercícios..."></textarea></label><button class="primary" id="save-extra-activity">Salvar atividade</button></section><section class="panel"><h3>Atividades extras</h3>'+(data.extraActivities||[]).filter(x=>x.date===selectedDate).slice().reverse().map(x=>'<div class="history"><b>'+escapeHTML(x.type)+'</b><p>'+escapeHTML(x.date)+' · '+escapeHTML(x.minutes)+' min</p><small>'+escapeHTML(x.notes||'')+'</small></div>').join('')+'</section>';
 }
-function render() {  $('#beta-back').hidden=tab==='inicio';
-  $('#beta-back').textContent=tab==='semana'?'← Início':'← Voltar';
- $('#tabs').innerHTML = ['inicio','semana','evolução','mais']
-    .map(
-      x =>
-        '<button class="' +
-        (tab === x ? 'selected' : '') +
-        '" data-tab="' +
-        x +
-        '">' +
-        {
-          inicio: '⌂ Início',
-          mais: '☰ Mais',
-          desafio10k: '🏃 Desafio 10 KM', 
-          semana: 'Minha semana',
-          biblioteca: 'Biblioteca',
-          vídeos: 'Vídeos + pausas', 
-          histórico: 'Histórico',
-          conquistas: '🏆 Conquistas',
-          evolução: 'Evolução',
-          alimentação: 'Alimentação',
-          saúde: 'Saúde',
-          ideias: 'Ideias + Bluefit',
-          spotify: '🎧 Spotify', 
-          agenda: 'Agenda integrada',
-          planejamento: 'Planejamento', 
-        }[x] +
-        '</button>'
-    )
+const navigationLabels = {
+  inicio: 'Início',
+  semana: 'Minha semana',
+  evolução: 'Evolução',
+  mais: 'Mais',
+  atividade: 'Adicionar atividade',
+  desafio10k: 'Desafio 10 km',
+  biblioteca: 'Biblioteca',
+  vídeos: 'Vídeos e pausas',
+  histórico: 'Histórico',
+  conquistas: 'Conquistas',
+  alimentação: 'Alimentação',
+  saúde: 'Saúde',
+  ideias: 'Ideias e Bluefit',
+  spotify: 'Spotify',
+  agenda: 'Agenda integrada',
+  planejamento: 'Planejamento',
+};
+
+function render() {
+  const previousTab = navigationHistory.at(-1) || 'inicio';
+  $('#beta-back').hidden = tab === 'inicio';
+  $('#beta-back').textContent = 'Voltar: ' + navigationLabels[previousTab];
+  $('#fitness-location').hidden = tab === 'inicio';
+  $('#fitness-location').textContent = navigationLabels[tab];
+  $('#tabs').innerHTML = ['inicio', 'semana', 'evolução', 'mais']
+    .map(item => {
+      const active = tab === item;
+      return '<button type="button" class="' + (active ? 'selected' : '') +
+        '" data-tab="' + item + '"' + (active ? ' aria-current="page"' : '') +
+        '>' + navigationLabels[item] + '</button>';
+    })
     .join('');
   if (tab === 'inicio') renderHome();
   if (tab === 'mais') renderMore();
@@ -1642,7 +1645,7 @@ document.addEventListener('input', e => {
 document.addEventListener('click', e => {
   const t = e.target?.closest?.('button');
   if (!t) return;
-  if(t.id==='beta-back'){if(tab==='semana'&&dirty)keepDraft();tab=navigationHistory.pop()||'inicio';render();return;}
+  if(t.id==='beta-back'){if(tab==='semana'&&dirty)keepDraft();tab=navigationHistory.pop()||'inicio';render();window.scrollTo(0,0);$('#fitness-main').focus({preventScroll:true});return;}
   if(t.dataset.go){go(t.dataset.go);return;}
   if(t.id==='save-extra-activity'){
     const minutes=Number($('#extra-minutes').value),date=$('#extra-date').value;
