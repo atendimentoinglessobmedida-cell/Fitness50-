@@ -1,5 +1,7 @@
 # Linha de base de métricas
 
+O Fitness 50 destina-se a uso próprio. Painel de professor, envio de métricas e exportação para gestão de turma estão fora do escopo. A tabela é uma referência para eventual revisão local da experiência de treino.
+
 Data de referência: 23/11/2026. A amostra de lançamento das novas métricas é zero. As taxas históricas abaixo não foram obtidas e permanecem sem medição. Dados fictícios de QA não entram na amostra.
 
 | Indicador | Linha de base | Meta |
