@@ -929,6 +929,14 @@ const plan=()=>{
   const at=ix<0?p[di].length:ix;
   p[di].splice(at,0,[exercise[0]+' (novidade da semana)',exercise[1],exercise[2]+'; opcional, não aumentar volume total']);
  }
+ // Pedido específico para domingo 22/11: somente cardio e abdominal nas paralelas.
+ // Não altera planos persistidos nem sessões já finalizadas.
+ if(week==='2026-11-16' && !(data.weeks[week]||{})[6]?.savedAt){
+  p[6]=[
+   ['Cardio na esteira ou bicicleta','25–35 min','ritmo confortável, RPE 3–5/10; 5 min leves no início e no final'],
+   ['Abdominal nas paralelas','3×10–12','peso corporal; descanso de 60 s; sem balanço']
+  ];
+ }
  return p;
 };
 const record=i=>(data.weeks[week]||{})[i]||{};
@@ -964,7 +972,7 @@ function spotifyFitnessHTML(){
 function renderGuides(){
  const links=VIDEO_GUIDES.map(([cat,title,url,desc])=>'<article class="exercise"><b>'+escapeHTML(title)+'</b><p>'+escapeHTML(desc)+'</p><a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Abrir no YouTube ↗</a></article>').join('');
  const breaks=OFFICE_BREAKS.map(([when,name,time,how])=>'<article class="exercise"><b>'+escapeHTML(when)+' · '+escapeHTML(name)+'</b><p>'+escapeHTML(time)+' — '+escapeHTML(how)+'</p></article>').join('');
- $('#content').innerHTML=spotifyFitnessHTML()+'<section class="panel"><h2>Videoaulas e pausas ativas</h2><p>Corrida: links de busca temática, não aulas específicas verificadas. Alongamentos: dois vídeos identificados. Links externos gratuitos, sujeitos à disponibilidade do YouTube.</p><h3>Corrida · técnica e intervalados</h3>'+links.slice(0,5)+'<h3>Alongamento e mobilidade · trabalho sentado</h3>'+links.slice(5)+'<h3>Minha rotina de pausas</h3>'+breaks+'<p>Faça movimentos suaves, sem dor. Pausas e alongamentos não substituem avaliação profissional se houver dor persistente, dormência ou tontura.</p></section>';
+ $('#content').innerHTML=spotifyFitnessHTML()+'<section class="panel"><h2>Videoaulas e pausas ativas</h2><p><b>Abrir no Brave:</b> os vídeos são links externos. Para usar o Brave, defina-o como navegador padrão no Android e desative a abertura automática de links do YouTube pelo aplicativo YouTube. O sistema, não este app, escolhe o navegador.</p><p>Corrida: links de busca temática, não aulas específicas verificadas. Alongamentos: dois vídeos identificados. Links externos gratuitos, sujeitos à disponibilidade do YouTube.</p><h3>Corrida · técnica e intervalados</h3>'+links.slice(0,5)+'<h3>Alongamento e mobilidade · trabalho sentado</h3>'+links.slice(5)+'<h3>Minha rotina de pausas</h3>'+breaks+'<p>Faça movimentos suaves, sem dor. Pausas e alongamentos não substituem avaliação profissional se houver dor persistente, dormência ou tontura.</p></section>';
 }
 function renderPlanning(){const next=shift(week,7),p=(data.proposals||{})[next];$('#content').innerHTML='<section class="panel"><h2>Calendário da semana</h2><div class="planning-grid">'+DAYS.map((d,i)=>'<button data-planning-day="'+i+'"><strong>'+d[0].slice(0,3)+'</strong><small>'+(plan()[i]||[]).length+' exercícios</small></button>').join('')+'</div></section>'+'<section class="panel"><h2>Planejamento semanal</h2><p>Semana '+week+' a '+shift(week,6)+'. Os registros ficam separados por semana.</p><button class="secondary" id="prev-week">← Anterior</button> <button class="secondary" id="next-week">Próxima →</button><p>Gere uma proposta conservadora com base nos treinos. Exercícios extras continuam no histórico, sem entrar automaticamente no plano.</p><button class="primary" id="propose-week">Preparar próxima semana</button>'+(p?'<div class="history"><b>Proposta para '+next+'</b><p>'+escapeHTML(p.message)+'</p><button class="primary" id="approve-week">Aprovar</button> <button class="secondary" id="reject-week">Descartar</button></div>':'')+'</section>';}
 let day = 0,
@@ -1286,6 +1294,22 @@ function exerciseMetricFields(n,reps,load,i,record){
  '<label>Carga<input data-load="'+i+'" value="'+escapeHTML(record['load'+i]??load)+'" placeholder="Ex.: 40 kg"></label></div>'+
  perSetFields(i,record,reps,load);
 }
+const REST_GUIDE_NOV23 = [
+  {title:'Superiores + core',note:'Entre exercícios: 90–120 s. Conte o descanso após a última repetição.',rules:[['Supino','90 s'],['Peitoral','75 s'],['Coice de tríceps','60 s'],['Elevação lateral','60 s'],['Puxada alta','90 s'],['Remada','75 s'],['Rosca Scott','60 s'],['Prancha','45 s']]},
+  {title:'Personal',note:'Compostos: 90–120 s; isolados: 60–75 s. A orientação do personal prevalece.',rules:[]},
+  {title:'Recuperação',note:'Descanso preferencial; caminhada leve opcional de 20–30 min.',rules:[]},
+  {title:'Personal',note:'Compostos: 90–120 s; isolados: 60–75 s. A orientação do personal prevalece.',rules:[]},
+  {title:'Corrida leve + core',note:'Corrida confortável 25–30 min, sem tiros. Dead bug: 2×10/lado com 45 s; prancha: 3×45 s com 45 s. Funcional opcional.',rules:[]},
+  {title:'Inferiores',note:'Entre exercícios: 90–120 s.',rules:[['Leg press','120 s'],['Extensora','75 s'],['Flexora','75 s'],['Abdutora','60 s'],['Adutora','60 s'],['Panturrilha','60 s']]},
+  {title:'Intervalado opcional',note:'Se recuperado: 5 min aquecimento; 6–8 ciclos de 1 min forte + 90 s caminhando; 5 min desaquecimento. Não buscar velocidade máxima.',rules:[]}
+];
+function restGuideNov23(w,d){
+  if(w!=='2026-11-23')return '';
+  const guide=REST_GUIDE_NOV23[d];
+  return '<section class="panel" aria-label="Intervalos de descanso"><h3>Intervalos orientados · 23 a 29/11</h3><p><b>'+escapeHTML(guide.title)+'</b></p><p>'+escapeHTML(guide.note)+'</p>'+
+    (guide.rules.length?'<ul>'+guide.rules.map(([exercise,rest])=>'<li>'+escapeHTML(exercise)+': <b>'+escapeHTML(rest)+'</b> entre séries</li>').join('')+'</ul>':'')+
+    '<p class="footnote">Referência de recuperação; aumente 30 s se a técnica cair. Este guia não substitui seu treino salvo e não modifica cargas, séries ou histórico.</p></section>';
+}
 function renderWeek() {
   const [name, defaultFocus] = DAYS[day];
   const specialFocus = ['','', 'Descanso · treino não realizado', 'Personal · musculação completa moderada', 'Pernas moderado + funcional 18h50', 'Superiores + core leve', 'Recuperação ativa · descanso se cansado'];
@@ -1315,7 +1339,7 @@ function renderWeek() {
         d[0].slice(0, 3) +
         '</button>'
     ).join('') +
-    '</div><section class="panel workout-heading"><div class="eyebrow">SEMANA DE '+escapeHTML(week)+'</div><p><button type="button" class="secondary" id="prev-week">← Semana anterior</button> <button type="button" class="secondary" id="next-week">Próxima semana →</button></p><div class="eyebrow">' + escapeHTML(shift(week,day)) + ' · ' +
+    '</div>'+restGuideNov23(week,day)+'<section class="panel workout-heading"><div class="eyebrow">SEMANA DE '+escapeHTML(week)+'</div><p><button type="button" class="secondary" id="prev-week">← Semana anterior</button> <button type="button" class="secondary" id="next-week">Próxima semana →</button></p><div class="eyebrow">' + escapeHTML(shift(week,day)) + ' · ' +
     name.toUpperCase() +
     '</div><h2>' +
     displayedFocus +
