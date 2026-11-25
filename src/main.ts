@@ -971,6 +971,16 @@ let day = 0,
   tab = 'inicio';
 const navigationHistory=[];
 data.extraActivities ||= [];
+ // Import explicitly reported workout once, preserving existing local records.
+ if (!data.matrixRunNov25Imported) {
+   const date='2026-11-25';
+   const notes='Esteira Matrix: 29:59; 4,55 km; 283 kcal estimadas; pace 6:35/km. Aquecimento: caminhada 6:09 a 6 km/h (tempo ajustado), trote 1 min a 9 km/h. 10 tiros de 40 s: 5 a 15 km/h e 5 a 16 km/h; 9 recuperações de 1 min a 6 km/h. Desaquecimento: trote 1 min a 9 km/h e caminhada 6:10 a 5 km/h (tempo ajustado).';
+   const existing=data.extraActivities.some(x=>x.id==='matrix-run-2026-11-25'||(x.date===date&&x.type==='Corrida')) || !!data.challenge10k?.logs?.['1:easy']?.savedAt || data.weeks?.['2026-11-23']?.[2]?.activityType==='Corrida';
+   if (!existing) data.extraActivities.push({id:'matrix-run-2026-11-25',type:'Corrida',date,week:'2026-11-23',day:2,minutes:29+59/60,notes,savedAt:new Date().toISOString()});
+   data.matrixRunNov25Imported=true;
+   save();
+ }
+
 data.healthTracking ||= [];
 function rewards50(){
  const entries=Object.entries(data.weeks||{}).flatMap(([w,days])=>Object.entries(days||{}).filter(([i,r])=>r?.savedAt&&Object.values(r).some((v,k)=>true)).map(([i,r])=>({date:shift(w,Number(i)),r}))).sort((a,b)=>a.date.localeCompare(b.date));
