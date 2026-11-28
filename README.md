@@ -11,7 +11,7 @@ npm run build
 npm run preview
 ```
 
-O Vite gera o site em `dist/`. A versão exibida no aplicativo vem de `package.json` e o endpoint `/version.json` identifica a publicação. O manifesto em `public/manifest.json` permite instalar o aplicativo no endereço da Vercel.
+O Vite gera o site em `dist/`. A versão exibida no aplicativo vem de `package.json` e o endpoint `/version.json` identifica a publicação. O app consulta novas versões ao abrir, ao retornar à tela e periodicamente enquanto está aberto. A recarga é solicitada pelo usuário. O manifesto em `public/manifest.json` permite instalar o aplicativo no endereço da Vercel.
 
 ## Levar os dados da instalação anterior
 

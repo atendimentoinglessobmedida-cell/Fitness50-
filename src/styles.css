@@ -255,3 +255,12 @@ select { width: 100%; margin-top: 6px; padding: 11px; border: 1px solid #d4e0e5;
   flex-basis: 100%;
   text-align: center;
 }
+
+.update-notice {
+  margin: 1rem auto;
+  max-width: 760px;
+}
+
+.update-notice[hidden] {
+  display: none;
+}
