@@ -264,3 +264,32 @@ select { width: 100%; margin-top: 6px; padding: 11px; border: 1px solid #d4e0e5;
 .update-notice[hidden] {
   display: none;
 }
+
+button, input:not([type=checkbox]), select, summary { min-height:48px; }
+:focus-visible { outline:3px solid #1765a7; outline-offset:3px; }
+dialog { max-width:min(34rem,calc(100vw - 2rem)); padding:1.25rem; border:0; border-radius:1rem; }
+dialog::backdrop { background:#14243899; }
+dialog form { display:flex; flex-wrap:wrap; gap:8px; }
+#app-notice { position:fixed; inset:auto 1rem calc(74px + env(safe-area-inset-bottom)); z-index:30; padding:12px; border-radius:12px; background:#153b50; color:white; }
+.workout-save { position:sticky; bottom:calc(76px + env(safe-area-inset-bottom)); padding:8px; z-index:3; background:inherit; }
+.workout-save button { width:100%; }
+@media(prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }
+@media(prefers-color-scheme:dark) {
+ :root { color-scheme:dark; }
+ body, header, #tabs, .panel, .exercise, .history, dialog { background:#152333!important; color:#edf4fb!important; }
+ .beta-muted, .footnote, header p { color:#d4e4ee!important; }
+ a { color:#93dbff; }
+}
+
+.treadmill-form { border:1px solid currentColor; border-radius:12px; padding:12px; margin:12px 0; min-inline-size:0; }
+.treadmill-form input { max-width:100%; }
+.treadmill-form legend { font-weight:700; }
+
+.has-focused-workout { overflow:hidden; }
+#content.focused-workout {
+  position:fixed; inset:0; z-index:70; overflow:auto; overscroll-behavior:contain;
+  background:Canvas; color:CanvasText; padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+.focused-workout > :not([data-focus-nav]):not(#exercise-list) { display:none; }
+#content [hidden][data-focus-nav], #content [hidden][data-focus-skip], .workout-exercise[hidden] { display:none; }
+#product-local progress { display:block; width:100%; margin-bottom:8px; }

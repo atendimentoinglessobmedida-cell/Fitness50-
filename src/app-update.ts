@@ -1,7 +1,5 @@
-interface Release {
-  version: string;
-  revision: string;
-}
+/// <reference types="vite/client" />
+import {parseRelease, isNewRelease, type Release} from './release.ts';
 
 declare const __FITNESS50_RELEASE__: Release;
 
@@ -24,11 +22,7 @@ async function fetchRelease(): Promise<Release> {
   url.searchParams.set('check', crypto.randomUUID());
   const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error('Version request failed');
-  const published = await response.json();
-  if (typeof published?.version !== 'string' || typeof published.revision !== 'string' || !published.revision) {
-    throw new Error('Invalid version response');
-  }
-  return published;
+  return parseRelease(await response.json());
 }
 
 async function checkForUpdates(manual = false) {
@@ -43,7 +37,7 @@ async function checkForUpdates(manual = false) {
       lastCheck = performance.now();
     }));
 
-    updateAvailable = published.version !== release.version || published.revision !== release.revision;
+    updateAvailable = isNewRelease(release,published);
     notice.hidden = !updateAvailable;
     button.textContent = updateAvailable ? 'Recarregar para atualizar' : 'Verificar atualizações';
 
@@ -78,3 +72,9 @@ window.addEventListener('online', () => {
 });
 window.setInterval(checkWhileVisible, checkInterval);
 checkWhileVisible();
+
+if ('serviceWorker' in navigator && window.isSecureContext && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register(new URL(`${import.meta.env.BASE_URL}sw.js`, document.baseURI), {updateViaCache:'none'}).catch(() => {});
+  }, {once:true});
+}

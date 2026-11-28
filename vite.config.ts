@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
-const revision = process.env.VERCEL_GIT_COMMIT_SHA || randomUUID();
+const revision = process.env.GITHUB_SHA || randomUUID();
 const release = { version, revision };
 
 export default defineConfig({

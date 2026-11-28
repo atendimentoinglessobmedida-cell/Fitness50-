@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "vite build && node scripts/build-pwa.mjs && node scripts/build-ocr.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
-  "dependencies": {},
   "devDependencies": {
     "autoprefixer": "^10.4.0",
     "postcss": "^8.4.0",
@@ -18,5 +19,9 @@
   },
   "engines": {
     "node": "22.x"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js": "6.0.1"
   }
 }
