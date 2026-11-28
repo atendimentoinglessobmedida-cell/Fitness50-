@@ -972,11 +972,26 @@ function spotifyFitnessHTML(){
  SPOTIFY_FITNESS_SUGGESTIONS.map(([when,creator,tip,url])=>'<div class="history"><b>'+escapeHTML(when)+'</b><p>'+escapeHTML(creator)+'</p><small>'+escapeHTML(tip)+'</small><p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Pesquisar no Spotify ↗</a></p></div>').join('')+
  '<p><b>Acesso:</b> aulas Peloton requerem Premium em mercados compatíveis; alguns criadores independentes estão disponíveis gratuitamente. Aulas geralmente em inglês.</p><p><a href="https://support.spotify.com/br-pt/article/fitness-classes/" target="_blank" rel="noopener noreferrer">Como encontrar a seção Fitness no Spotify ↗</a></p><p>Use essas aulas como alternativas ou complementos leves, não como aumento automático do volume semanal. Personal em casa: halteres, barras, banco, colchonete e peso corporal; Bluefit nos outros dias de treino.</p></section>';
 }
-function renderGuides(){
- const links=VIDEO_GUIDES.map(([cat,title,url,desc])=>'<article class="exercise"><b>'+escapeHTML(title)+'</b><p>'+escapeHTML(desc)+'</p><a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Abrir no YouTube ↗</a></article>').join('');
- const breaks=OFFICE_BREAKS.map(([when,name,time,how])=>'<article class="exercise"><b>'+escapeHTML(when)+' · '+escapeHTML(name)+'</b><p>'+escapeHTML(time)+' — '+escapeHTML(how)+'</p></article>').join('');
- $('#content').innerHTML=spotifyFitnessHTML()+'<section class="panel"><h2>Videoaulas e pausas ativas</h2><p>Corrida: links de busca temática, não aulas específicas verificadas. Alongamentos: dois vídeos identificados. Links externos gratuitos, sujeitos à disponibilidade do YouTube.</p><h3>Corrida · técnica e intervalados</h3>'+links.slice(0,5)+'<h3>Alongamento e mobilidade · trabalho sentado</h3>'+links.slice(5)+'<h3>Minha rotina de pausas</h3>'+breaks+'<p>Faça movimentos suaves, sem dor. Pausas e alongamentos não substituem avaliação profissional se houver dor persistente, dormência ou tontura.</p></section>';
+
+const CARDIO_CATS=[["Corrida leve","corrida leve esteira guiada",30],["Perda de gordura","caminhada corrida moderada esteira",30],["Treino de 5 km","treino corrida 5 km esteira",30],["Melhorar o pace","treino ritmo tempo run esteira",25],["Preparação 10 km","treino corrida 10 km resistência",40],["HIIT e intervalados","treino intervalado esteira",25],["Bike Indoor","bike indoor baixo impacto",30],["Spinning","aula spinning bicicleta ergométrica",30]], COMPLEMENT_CATS=[["Funcional","treino funcional baixo impacto",15,[["Agachamento livre","3×12"],["Step-up","2×12"],["Flexão inclinada","2×12"]]],["Pilates","pilates estabilidade",15,[["Ponte de glúteos","3×12"],["Hundred adaptado","2×30 s"],["Clam shell","2×12"]]],["Yoga","yoga suave",15,[["Gato-vaca","2×10"],["Postura da criança","2×30 s"]]],["Alongamento","alongamento corpo inteiro",10,[["Alongamento de panturrilha","2×30 s"],["Alongamento peitoral","2×30 s"]]],["Core","treino core estabilidade",10,[["Dead bug","3×12"],["Bird dog","3×12"],["Prancha","3×30 s"]]],["Mobilidade e recuperação","mobilidade corpo inteiro",10,[["Rotação torácica","2×10"],["Mobilidade de tornozelo","2×12"]]]];
+let hubCategory='';
+const hubSearch=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+function renderHub(complement=false){
+ const cats=complement?COMPLEMENT_CATS:CARDIO_CATS;
+ const selected=cats.find(x=>x[0]===hubCategory);
+ const add=(n,d,u='')=>'<button class="secondary" data-hub-add="'+escapeHTML(JSON.stringify([n,d,u]))+'">＋ Adicionar ao treino de hoje</button>';
+ const video=(n,d,u)=>'<article class="exercise"><b>'+escapeHTML(n)+'</b><p>'+escapeHTML(d)+' · duração sugerida</p><a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(u)+'">'+(u.includes('results?')?'Buscar videoaulas':'Abrir vídeo')+' ↗</a><p>'+add(n,d,u)+'</p></article>';
+ let html='<section class="panel"><h2>'+(complement?'Atividades complementares':'Vídeos por objetivo')+'</h2><p>Escolha o foco. Buscas temáticas não são aulas individuais verificadas. Evite acumular sessões intensas.</p><div class="planning-grid">'+cats.map(x=>'<button data-hub-category="'+escapeHTML(x[0])+'">'+escapeHTML(x[0])+'</button>').join('')+'</div><p><button class="secondary" data-go="'+(complement?'vídeos':'complementares')+'">'+(complement?'Corrida e bike':'Funcional, pilates, yoga e core')+'</button></p></section>';
+ if(selected){const [n,q,m,ex]=selected;html+='<section class="panel"><h2>'+escapeHTML(n)+'</h2><h3>Videoaulas</h3>'+video(n+' · aula guiada',m+' min',hubSearch(q+' '+m+' minutos'));
+ if(n==='Corrida leve')html+=video('Corrida guiada · vídeo enviado','30 min','https://www.youtube.com/watch?v=9TxO3D0169Q');
+ if(n==='HIIT e intervalados')html+=VIDEO_GUIDES.filter(x=>/intervalado|fartlek/i.test(x[1])).map(x=>video(x[1],'25 min',x[2])).join('');
+ if(n==='Alongamento')html+=VIDEO_GUIDES.filter(x=>x[0]==='Pausas ativas').map(x=>video(x[1],x[1].startsWith('20')?'20 min':'10 min',x[2])).join('');
+ if(ex)html+='<h3>Exercícios individuais</h3>'+ex.map(([name,dose])=>'<article class="exercise"><b>'+escapeHTML(name)+'</b><p>'+escapeHTML(dose)+'</p><a target="_blank" rel="noopener noreferrer" href="'+hubSearch(name+' execução correta')+'">Ver execução ↗</a><p>'+add(name,dose)+'</p></article>').join('');
+ html+='</section>';}
+ html+=complement?'<details class="panel"><summary>Pausas ativas</summary>'+OFFICE_BREAKS.map(x=>'<p>'+escapeHTML(x.join(' · '))+'</p>').join('')+'</details>':'<details class="panel"><summary>Técnica de corrida</summary>'+VIDEO_GUIDES.filter(x=>x[0]==='Corrida').map(x=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(x[2])+'">'+escapeHTML(x[1])+'</a></p>').join('')+'</details>'+spotifyFitnessHTML();
+ $('#content').innerHTML=html;
 }
+function renderGuides(){renderHub();}
 function renderPlanning(){const next=shift(week,7),p=(data.proposals||{})[next];$('#content').innerHTML='<section class="panel"><h2>Calendário da semana</h2><div class="planning-grid">'+DAYS.map((d,i)=>'<button data-planning-day="'+i+'"><strong>'+d[0].slice(0,3)+'</strong><small>'+(plan()[i]||[]).length+' exercícios</small></button>').join('')+'</div></section>'+'<section class="panel"><h2>Planejamento semanal</h2><p>Semana '+week+' a '+shift(week,6)+'. Os registros ficam separados por semana.</p><button class="secondary" id="prev-week">← Anterior</button> <button class="secondary" id="next-week">Próxima →</button><p>Gere uma proposta conservadora com base nos treinos. Exercícios extras continuam no histórico, sem entrar automaticamente no plano.</p><button class="primary" id="propose-week">Preparar próxima semana</button>'+(p?'<div class="history"><b>Proposta para '+next+'</b><p>'+escapeHTML(p.message)+'</p><button class="primary" id="approve-week">Aprovar</button> <button class="secondary" id="reject-week">Descartar</button></div>':'')+'</section>';}
 let day = 0,
   tab = 'inicio';
@@ -1065,7 +1080,7 @@ function renderHome(){
  $('#content').innerHTML='<div class="beta-eyebrow">SUA JORNADA FITNESS</div><h2 class="beta-title">Seu treino, <em>seu ritmo.</em></h2><p class="beta-muted">Todos os seus registros anteriores continuam aqui.</p><section class="beta-hero"><div class="beta-eyebrow">TREINO EM DESTAQUE · '+escapeHTML(DAYS[todayIndex][0])+'</div><h2>'+escapeHTML(DAYS[todayIndex][1])+'</h2><p>Planejamento atual · '+currentPlan.length+' exercícios</p><div class="beta-hero-stats"><span><b>'+records.length+'</b><small>Treinos salvos</small></span><span><b>'+((data.extraActivities||[]).length)+'</b><small>Extras</small></span><span><b>'+Object.keys(data.challenge10k?.logs||{}).filter(k=>data.challenge10k.logs[k]?.completed).length+'</b><small>Corridas 10 km</small></span></div><button class="beta-start" data-go="semana">▶ Abrir meu treino →</button></section><button class="beta-add" data-go="atividade">＋ Adicionar atividade ao dia</button><div class="beta-quick"><button data-go="desafio10k"><strong>🏃 Corrida</strong><small>Desafio 10 km</small></button><button data-go="evolução"><strong>📈 Evolução</strong><small>Resultados e histórico</small></button><button data-go="saúde"><strong>♡ Saúde</strong><small>Exames, sono e medidas</small></button><button data-go="vídeos"><strong>▶ Videoaulas</strong><small>Execução e mobilidade</small></button></div><section class="panel"><h3>Seus dados estão preservados</h3><p>Os treinos já salvos, cargas, corridas, desafios e demais registros permanecem no armazenamento original deste aplicativo. Faça backups regularmente.</p><button class="secondary" id="export">Exportar meus dados</button></section>';
 }
 function renderMore(){
- const list=[['biblioteca','Biblioteca de exercícios'],['vídeos','Videoaulas e pausas'],['histórico','Histórico de treinos'],['conquistas','Conquistas'],['alimentação','Alimentação'],['saúde','Saúde'],['ideias','Ideias + Bluefit'],['spotify','Spotify'],['agenda','Agenda integrada'],['planejamento','Planejamento semanal'],['desafio10k','Desafio 10 km']];
+ const list=[['biblioteca','Biblioteca de exercícios'],['vídeos','Vídeos por objetivo'],['complementares','Atividades complementares'],['histórico','Histórico de treinos'],['conquistas','Conquistas'],['alimentação','Alimentação'],['saúde','Saúde'],['ideias','Ideias + Bluefit'],['spotify','Spotify'],['agenda','Agenda integrada'],['planejamento','Planejamento semanal'],['desafio10k','Desafio 10 km']];
  $('#content').innerHTML='<section class="panel"><h2>Mais recursos</h2><p>Todos os módulos do Fitness 50 original continuam disponíveis.</p>'+list.map(([id,name])=>'<button class="beta-more-item" data-go="'+id+'">'+name+' <span>→</span></button>').join('')+'</section>';
 }
 function renderActivity(){
@@ -1109,6 +1124,7 @@ function render() {  $('#beta-back').hidden=tab==='inicio';
   if (tab === 'semana') {renderWeek();restoreDraft();}
   if (tab === 'biblioteca') renderLibrary();
   if (tab === 'vídeos') renderGuides();
+  if(tab==='complementares')renderHub(true);
   if (tab === 'histórico') renderHistory();
   if (tab === 'conquistas') $('#content').innerHTML=rewards50();
   if (tab === 'evolução') renderProgress();
@@ -1611,7 +1627,9 @@ document.addEventListener('click', e => {
   const t = e.target?.closest?.('button');
   if (!t) return;
   if(t.id==='beta-back'){if(tab==='semana'&&dirty)keepDraft();tab=navigationHistory.pop()||'inicio';render();return;}
-  if(t.dataset.go){go(t.dataset.go);return;}
+  if(t.dataset.hubCategory){hubCategory=t.dataset.hubCategory;render();return;}
+ if(t.dataset.hubAdd){const [n,d,u]=JSON.parse(t.dataset.hubAdd);const w=monday(new Date()),di=(new Date().getDay()+6)%7;if(data.weeks?.[w]?.[di]?.savedAt){alert('Treino já salvo. Use Adicionar atividade para registrar extras.');return;}const p=(data.weekPlans[w]||PERSONAL_FREE_WEIGHTS_PLAN).map(x=>x.map(y=>[...y]));if(p[di].some(x=>x[0]===n)){alert('Já adicionado.');return;}p[di].push([n,d,u||'ajustar']);data.weekPlans[w]=p;save();week=w;day=di;tab='semana';render();return;}
+ if(t.dataset.go){go(t.dataset.go);return;}
   if(t.id==='save-extra-activity'){
     const minutes=Number($('#extra-minutes').value),date=$('#extra-date').value;
     if(!(minutes>0)||!date){alert('Informe data e duração válida.');return;}
@@ -1767,4 +1785,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'effort')
     $('#effort-label').textContent = e.target.value + '/10';
 });
+
+const originalMetrics=new WeakMap();
+document.addEventListener('focusin',e=>{const t=e.target;if(tab!=='semana'||!(t instanceof HTMLInputElement)||!t.matches('[data-sets],[data-reps],[data-load]')||t.disabled||t.readOnly)return;originalMetrics.set(t,t.value);t.value='';});
+document.addEventListener('focusout',e=>{const t=e.target;if(!originalMetrics.has(t))return;if(!t.value.trim())t.value=originalMetrics.get(t);originalMetrics.delete(t);if(tab==='semana'&&dirty)keepDraft();});
 render();
