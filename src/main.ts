@@ -929,6 +929,14 @@ const plan=()=>{
   const at=ix<0?p[di].length:ix;
   p[di].splice(at,0,[exercise[0]+' (novidade da semana)',exercise[1],exercise[2]+'; opcional, não aumentar volume total']);
  }
+ // Pedido específico para domingo 22/11: somente cardio e abdominal nas paralelas.
+ // Não altera planos persistidos nem sessões já finalizadas.
+ if(week==='2026-11-16' && !(data.weeks[week]||{})[6]?.savedAt){
+  p[6]=[
+   ['Cardio na esteira ou bicicleta','25–35 min','ritmo confortável, RPE 3–5/10; 5 min leves no início e no final'],
+   ['Abdominal nas paralelas','3×10–12','peso corporal; descanso de 60 s; sem balanço']
+  ];
+ }
  // One-day workout request for Saturday 28 November; never modify completed records.
  if(week==='2026-11-23' && !(data.weeks[week]||{})[5]?.savedAt){
   const rows=p[5];
@@ -936,7 +944,8 @@ const plan=()=>{
   const replacements=[['Face pull na polia','3×12','carga confortável; editável'],['Ponte de glúteos','3×12','peso corporal; execução controlada']];
   const missing=replacements.filter(x=>!rows.some(y=>y[0].toLowerCase().startsWith(x[0].toLowerCase())));
   if(abs>=0)rows.splice(abs,1,...missing);else rows.push(...missing);
-  const run=rows.findIndex(x=>/corrida/i.test(x[0]));
+  const guided=rows.findIndex(x=>x[0]==='Corrida guiada IBX Running');
+  const run=guided>=0?guided:rows.findIndex(x=>/corrida/i.test(x[0]));
   const video=['Corrida guiada IBX Running','30 min','https://www.youtube.com/watch?v=9TxO3D0169Q'];
   if(run>=0)rows.splice(run,1,video);else rows.push(video);
  }
@@ -997,16 +1006,6 @@ let day = 0,
   tab = 'inicio';
 const navigationHistory=[];
 data.extraActivities ||= [];
- // Import explicitly reported workout once, preserving existing local records.
- if (!data.matrixRunNov25Imported) {
-   const date='2026-11-25';
-   const notes='Esteira Matrix: 29:59; 4,55 km; 283 kcal estimadas; pace 6:35/km. Aquecimento: caminhada 6:09 a 6 km/h (tempo ajustado), trote 1 min a 9 km/h. 10 tiros de 40 s: 5 a 15 km/h e 5 a 16 km/h; 9 recuperações de 1 min a 6 km/h. Desaquecimento: trote 1 min a 9 km/h e caminhada 6:10 a 5 km/h (tempo ajustado).';
-   const existing=data.extraActivities.some(x=>x.id==='matrix-run-2026-11-25'||(x.date===date&&x.type==='Corrida')) || !!data.challenge10k?.logs?.['1:easy']?.savedAt || data.weeks?.['2026-11-23']?.[2]?.activityType==='Corrida';
-   if (!existing) data.extraActivities.push({id:'matrix-run-2026-11-25',type:'Corrida',date,week:'2026-11-23',day:2,minutes:29+59/60,notes,savedAt:new Date().toISOString()});
-   data.matrixRunNov25Imported=true;
-   save();
- }
-
 data.healthTracking ||= [];
 function rewards50(){
  const entries=Object.entries(data.weeks||{}).flatMap(([w,days])=>Object.entries(days||{}).filter(([i,r])=>r?.savedAt&&Object.values(r).some((v,k)=>true)).map(([i,r])=>({date:shift(w,Number(i)),r}))).sort((a,b)=>a.date.localeCompare(b.date));
@@ -1309,7 +1308,7 @@ function cardioFields(i,record,reps,load){
  field('Velocidade (km/h)','speed','Ex.: 11')+
  field('Pace (min/km)','pace','Ex.: 6:30')+
  field('Inclinação (%)','incline','Ex.: 1')+
- field('Carga / intensidade / nível','intensity','Ex.: nível 4, moderado',record['load'+i]??load)+
+ field('Carga / intensidade / nível','intensity','Ex.: nível 4, moderado',record['load'+i]??(/^https:\/\//.test(load)?'':load))+
  '</div>';
 }
 function exerciseMetricFields(n,reps,load,i,record){
@@ -1370,7 +1369,11 @@ function renderWeek() {
           (record['done' + i] ? 'checked' : '') +
           '><span>' +
           escapeHTML(n) +
-          '</span></label><details class="workout-expand"><summary>Editar séries, carga e vídeos</summary>' + exerciseMetricFields(n,reps,load,i,record) + '<details><summary>▶ Demonstração e técnica</summary><p>Veja a execução e compare equipamento, postura e amplitude antes de treinar.</p><a target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercises">Biblioteca MuscleWiki com vídeos ↗</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(n+' execução correta exercício')+'">Buscar vídeo deste exercício ↗</a><p><small>Referências externas; confirme que o movimento corresponde ao aparelho utilizado.</small></p></details><div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' +
+          '</span></label>' +
+          (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
+            ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
+            : '') +
+          '<details class="workout-expand"><summary>Editar séries, carga e vídeos</summary>' + exerciseMetricFields(n,reps,load,i,record) + '<details><summary>▶ Demonstração e técnica</summary><p>Veja a execução e compare equipamento, postura e amplitude antes de treinar.</p><a target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercises">Biblioteca MuscleWiki com vídeos ↗</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(n+' execução correta exercício')+'">Buscar vídeo deste exercício ↗</a><p><small>Referências externas; confirme que o movimento corresponde ao aparelho utilizado.</small></p></details><div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' +
           encodeURIComponent(n + ' exercício academia') +
           '">Imagens ↗</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' +
           encodeURIComponent(n + ' execução exercício') +
@@ -1628,7 +1631,7 @@ document.addEventListener('click', e => {
   if (!t) return;
   if(t.id==='beta-back'){if(tab==='semana'&&dirty)keepDraft();tab=navigationHistory.pop()||'inicio';render();return;}
   if(t.dataset.hubCategory){hubCategory=t.dataset.hubCategory;render();return;}
- if(t.dataset.hubAdd){const [n,d,u]=JSON.parse(t.dataset.hubAdd);const w=monday(new Date()),di=(new Date().getDay()+6)%7;if(data.weeks?.[w]?.[di]?.savedAt){alert('Treino já salvo. Use Adicionar atividade para registrar extras.');return;}const p=(data.weekPlans[w]||PERSONAL_FREE_WEIGHTS_PLAN).map(x=>x.map(y=>[...y]));if(p[di].some(x=>x[0]===n)){alert('Já adicionado.');return;}p[di].push([n,d,u||'ajustar']);data.weekPlans[w]=p;save();week=w;day=di;tab='semana';render();return;}
+ if(t.dataset.hubAdd){const [n,d,u]=JSON.parse(t.dataset.hubAdd);const w=monday(new Date()),di=(new Date().getDay()+6)%7;if(data.weeks?.[w]?.[di]?.savedAt){alert('Treino já salvo. Use Adicionar atividade para registrar extras.');return;}const p=(data.weekPlans[w]||PERSONAL_FREE_WEIGHTS_PLAN).map(x=>x.map(y=>[...y]));if(p[di].some(x=>x[0]===n)){alert('Já adicionado.');return;}p[di].push([n,d,u||'ajustar']);data.weekPlans[w]=p;save();week=w;day=di;go('semana');return;}
  if(t.dataset.go){go(t.dataset.go);return;}
   if(t.id==='save-extra-activity'){
     const minutes=Number($('#extra-minutes').value),date=$('#extra-date').value;
@@ -1686,7 +1689,7 @@ document.addEventListener('click', e => {
     data.weekPlans[targetWeek]=current;
     save();
     alert('Exercício adicionado ao treino de hoje.');
-    week=targetWeek;day=targetDay;tab='semana';render();
+    week=targetWeek;day=targetDay;go('semana');
     return;
   }
   if (t.id === 'propose-week') propose();
@@ -1728,6 +1731,12 @@ document.addEventListener('click', e => {
     r.extras = Array.from(document.querySelectorAll('.extra-exercise')).map(el=>({name:el.querySelector('.extra-name').value.trim(),reps:el.querySelector('.extra-reps').value.trim(),load:el.querySelector('.extra-load').value.trim(),notes:el.querySelector('.extra-notes').value.trim()})).filter(x=>x.name);
     r.activityType = $('#activity-type').value;
     r.distance = $('#distance').value;
+    if (!r.savedAt) {
+      const effectiveDay = plan()[day];
+      const storedWeek = data.weekPlans[week] || DAYS.map(([, , exercises]) => exercises.map(exercise => [...exercise]));
+      storedWeek[day] = effectiveDay;
+      data.weekPlans[week] = storedWeek;
+    }
     r.savedAt = new Date().toISOString();
     (data.weeks[week] ||= {})[day] = r;
     save();try{localStorage.removeItem(DRAFT_KEY)}catch{}dirty=false;render();$('#saved').textContent='Treino salvo neste aparelho ✓';

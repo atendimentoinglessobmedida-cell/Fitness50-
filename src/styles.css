@@ -1,3 +1,4 @@
+/* Generated using AppDeploy UI skill */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
 /* Fitness 50 refreshed shell — original data model and history unchanged */
 /* Modernized day-by-day workout experience */
@@ -240,4 +241,18 @@ select { width: 100%; margin-top: 6px; padding: 11px; border: 1px solid #d4e0e5;
   color: #167c65;
   font-size: 13px;
   margin-top: 9px;
+}
+
+.app-release {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 1rem 1rem calc(6rem + env(safe-area-inset-bottom));
+}
+
+#update-status {
+  flex-basis: 100%;
+  text-align: center;
 }
