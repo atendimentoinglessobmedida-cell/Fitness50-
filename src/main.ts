@@ -929,6 +929,17 @@ const plan=()=>{
   const at=ix<0?p[di].length:ix;
   p[di].splice(at,0,[exercise[0]+' (novidade da semana)',exercise[1],exercise[2]+'; opcional, não aumentar volume total']);
  }
+ // One-day workout request for Saturday 28 November; never modify completed records.
+ if(week==='2026-11-23' && !(data.weeks[week]||{})[5]?.savedAt){
+  const rows=p[5];
+  const abs=rows.findIndex(x=>/abdominal (máquina|nas paralelas)/i.test(x[0]));
+  const replacements=[['Face pull na polia','3×12','carga confortável; editável'],['Ponte de glúteos','3×12','peso corporal; execução controlada']];
+  const missing=replacements.filter(x=>!rows.some(y=>y[0].toLowerCase().startsWith(x[0].toLowerCase())));
+  if(abs>=0)rows.splice(abs,1,...missing);else rows.push(...missing);
+  const run=rows.findIndex(x=>/corrida/i.test(x[0]));
+  const video=['Corrida guiada IBX Running','30 min','https://www.youtube.com/watch?v=9TxO3D0169Q'];
+  if(run>=0)rows.splice(run,1,video);else rows.push(video);
+ }
  return p;
 };
 const record=i=>(data.weeks[week]||{})[i]||{};
