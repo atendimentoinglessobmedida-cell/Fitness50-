@@ -9,3 +9,10 @@
 A fila deriva dos registros locais ainda sem confirmação. Enquanto a página está visível, o app consulta a nuvem a cada 15 segundos e ao voltar a ficar online. As revisões são armazenadas em uma tabela privada e somente a RPC recebe acesso. Um mesmo código em AnaFitness e Fitness 50 usa áreas separadas. Quando registros com a mesma identificação divergem, a cópia ativa fica em uso e a alternativa aparece na área de divergências. O protocolo atual cobre séries e planos aprovados. Treinos legados, medidas e outros registros continuam no backup que já existe.
 
 Teste isolado em Postgres verificou que reenvio não duplica a ocorrência, códigos e apps distintos não compartilham dados, e o acesso direto como anon é negado. A implantação de produção e a revisão final de acesso e monitoramento no Supabase permanecem sob o proprietário.
+## Sincronizar o histórico existente
+
+Aplique também `docs/nuvem-historico.sql` depois da migração de séries e planos. A RPC de histórico usa um fluxo e cursor separados. As funções já existentes permanecem disponíveis.
+
+Na tela de nuvem, conecte o código do aparelho, toque em **Revisar e sincronizar histórico** e confira a contagem antes de confirmar. A autorização vale para os registros existentes e os futuros incluídos no protocolo. A consulta ocorre a cada cinco segundos enquanto o app está visível e ao voltar a conexão. Ao reabrir o app, a fila pode continuar a partir do último cursor salvo.
+
+Use o mesmo código em uma origem que já oferece esse fluxo para mudar de aparelho ou endereço. Uma origem antiga que não consegue sincronizar precisa de uma importação JSON inicial. A opção de backup permanece no app. As exclusões locais não são distribuídas automaticamente. Registros legados sem identificador estável usam o conteúdo como referência, por isso uma edição pode virar uma entrada adicional.

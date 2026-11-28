@@ -13,3 +13,7 @@
 **Dados e validação.** A chave e o esquema principal foram preservados. O bloco opcional `productV2` tem versão 1 e a primeira escrita exige backup prévio. Typecheck, testes e build passaram. Chromium confirmou série após recarga, revisão antes de aprovar e preservação do histórico fictício. Capturas em 360, 390 e 768 px, critérios de instalação e recarga offline passaram localmente.
 
 **Antes de incorporar.** Exporte o backup JSON no aparelho com o histórico. Faça a validação final no telefone. Para ativar a sincronização, siga o [guia de nuvem](docs/CONFIGURAR-NUVEM.md). Dois aparelhos simulados passaram por desconexão, reenvio e conflito contra Postgres local. Nenhum Supabase de produção foi alterado.
+
+## Sincronização do histórico
+
+A revisão inicial mostra quantos registros locais serão enviados antes da confirmação. O protocolo inclui histórico de treinos, planos históricos, Desafio 10 km, atividades extras, medidas, exames, aulas e alimentação. Séries e planos aprovados continuam em seu fluxo próprio. Divergências de registros com identificador estável ficam disponíveis sem substituir o registro local. Registros legados sem identificador estável são deduplicados pelo conteúdo. Exclusões locais não se propagam automaticamente.

@@ -1,3 +1,4 @@
+import {historyAdapter} from './historyAdapter';
 import {createProductCloud} from './productCloud';
 import {iso} from './main';
 import {LIBRARY} from './views/biblioteca';
@@ -12,7 +13,7 @@ export function canEditProductWeek(date:string) {
 
 let cloud:ReturnType<typeof createProductCloud>|undefined;
 export function initProductCloud(){
- cloud??=createProductCloud({namespace:'fitness50',key:'fitness50-v1',get:productData,write:commitProduct,
+ cloud??=createProductCloud({namespace:'fitness50',history:historyAdapter,key:'fitness50-v1',get:productData,write:commitProduct,
   canApplyPlan:week=>week>iso(new Date())&&canEditProductWeek(week),
  });
  return cloud;

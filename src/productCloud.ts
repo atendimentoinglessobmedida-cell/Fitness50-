@@ -1,15 +1,17 @@
 /// <reference types="vite/client" />
+import {collectHistory} from './historySync.ts';
+import {syncHistory,type HistoryAdapter} from './historyTransport.ts';
 import type {DoneSet,ProductData,WeekPlan} from './productWeek';
 
 export type CloudEvent =
  | {device:string; kind:'series'; key:string; payload:DoneSet}
  | {device:string; kind:'plan'; key:string; payload:WeekPlan};
 interface WireReply {cursor:number; events:CloudEvent[]; more:boolean}
-interface Meta {code:string;device:string;cursor:number;sent:string[]}
+interface Meta {code:string;device:string;cursor:number;sent:string[];history?:boolean}
 type State = ProductData & {cloudConflicts?: CloudEvent[]};
 export interface CloudOptions {
  namespace:'anafitness'|'fitness50'; key:string; get:()=>State; write:(next:State)=>boolean;
- canApplyPlan:(date:string)=>boolean;
+ canApplyPlan:(date:string)=>boolean; history?:HistoryAdapter;
 }
 
 function validDate(key:string) { return /^\d{4}-\d{2}-\d{2}$/.test(key); }
@@ -69,6 +71,18 @@ export function createProductCloud(options:CloudOptions) {
   const list=section.querySelector<HTMLElement>('[data-cloud-conflicts]')!;
   const conflicts=options.get().cloudConflicts??[];
   list.replaceChildren();
+  const historic=options.history?.get().historyConflicts;
+  if(Array.isArray(historic)&&historic.length){
+   const note=document.createElement('p');
+   note.textContent=historic.length+' versão(ões) de registros históricos preservadas para conferência.';
+   list.append(note);
+   for(const item of historic){
+    const group=document.createElement('details'),title=document.createElement('summary'),detail=document.createElement('pre');
+    title.textContent='Outra versão de '+(item.payload?.group??'registro')+(item.payload?.at?' · '+item.payload.at:'');
+    detail.textContent=JSON.stringify(item.payload?.value,null,2);
+    group.append(title,detail);list.append(group);
+   }
+  }
   if(!conflicts.length)return;
   const text=document.createElement('p');
   text.textContent=conflicts.length+' versão(ões) divergente(s) preservada(s). Mantivemos os registros ativos.';
@@ -88,6 +102,15 @@ export function createProductCloud(options:CloudOptions) {
    list.append(line);
   }
  }
+ async function request<T>(rpc:string,body:unknown):Promise<T>{
+  const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+rpc,{
+   method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY!,
+    ...(SUPABASE_KEY!.split('.').length===3?{Authorization:'Bearer '+SUPABASE_KEY}:{})},
+   body:JSON.stringify(body),signal:AbortSignal.timeout(12000),cache:'no-store',
+  });
+  if(!response.ok)throw new Error('Serviço ainda não disponível ou configuração inválida.');
+  return response.json();
+ }
  async function sync() {
   if(!SUPABASE_URL||!SUPABASE_KEY||busy)return;
   const meta=read();
@@ -105,22 +128,20 @@ export function createProductCloud(options:CloudOptions) {
     .map(n=>n.toString(16).padStart(2,'0')).join('')] as const));
    const sent=new Set(meta.sent);
    const outgoing=hashes.filter(([,hash])=>!sent.has(hash)).slice(0,30);
-   const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/fitness_product_exchange',{
-    method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,
-      ...(SUPABASE_KEY.split('.').length===3?{Authorization:'Bearer '+SUPABASE_KEY}:{})},
-    body:JSON.stringify({p_namespace:options.namespace,p_code:meta.code,p_events:outgoing.map(([record])=>record),p_after:meta.cursor}),
-    signal:AbortSignal.timeout(12000),cache:'no-store',
+   const reply=await request<WireReply>('fitness_product_exchange',{
+    p_namespace:options.namespace,p_code:meta.code,p_events:outgoing.map(([record])=>record),p_after:meta.cursor,
    });
-   if(!response.ok)throw new Error('Serviço ainda não disponível ou configuração inválida.');
-   const reply:WireReply=await response.json();
    if(!reply||!Number.isSafeInteger(reply.cursor)||reply.cursor<meta.cursor||!Array.isArray(reply.events))throw new Error('Resposta inválida.');
    if(read()?.code!==meta.code)return;
    const latest=options.get(),next=mergeCloudRecords(latest,reply.events,options.canApplyPlan);
    if(canonical(next)!==canonical(latest)&&!options.write(next))throw new Error('Falha ao gravar as cópias recebidas.');
    const received=new Set(reply.events.map(signature));
    const acknowledged=[...outgoing.map(([,hash])=>hash),...hashes.filter(([event])=>received.has(signature(event))).map(([,hash])=>hash)];
-   localStorage.setItem(key,JSON.stringify({...meta,cursor:reply.cursor,sent:[...new Set([...meta.sent,...acknowledged])]}));
-   message=reply.more||outgoing.length===30?'Salvo no aparelho. Ainda há registros na fila.':'Sincronizado.';
+   localStorage.setItem(key,JSON.stringify({...meta,history:read()?.history===true,cursor:reply.cursor,sent:[...new Set([...meta.sent,...acknowledged])]}));
+   const historical=meta.history&&options.history?await syncHistory(options.history,key+'-historic',meta.device,
+    (events,cursor)=>request('fitness_history_exchange',{p_namespace:options.namespace,p_code:meta.code,p_events:events,p_after:cursor}),
+    ()=>read()?.code===meta.code&&read()?.history===true):false;
+   message=historical||reply.more||outgoing.length===30?'Salvo no aparelho. Ainda há registros na fila.':'Sincronizado.';
   } catch(error) {
    message='Falhou. Dados mantidos no aparelho. '+(error instanceof Error?error.message:'');
   } finally{busy=false;updateStatus();}
@@ -128,9 +149,9 @@ export function createProductCloud(options:CloudOptions) {
  function mount(target:HTMLElement) {
   section=target;
   if(!SUPABASE_URL||!SUPABASE_KEY){
-   section.innerHTML='<h2>Nuvem de séries e planos</h2><p>Armazenamento local ativo. A nuvem precisa ser configurada neste endereço.</p>';return;
+   section.innerHTML='<h2>Nuvem dos seus registros</h2><p>Armazenamento local ativo. A nuvem precisa ser configurada neste endereço.</p>';return;
   }
-  section.innerHTML='<h2>Nuvem de séries e planos</h2><p>Use o mesmo código secreto em seus aparelhos. Alterações divergentes ficam guardadas para conferência.</p><form><label>Código de 32 caracteres<input name="code" type="password" autocomplete="off"></label><button type="submit" class="button primary">Conectar código</button> <button type="button" data-cloud-new class="button secondary">Gerar código</button> <button type="button" data-cloud-show class="button secondary">Mostrar meu código</button> <button type="button" data-cloud-sync class="button secondary">Sincronizar agora</button></form><p data-cloud-status role="status"></p><div data-cloud-conflicts></div>';
+  section.innerHTML='<h2>Nuvem dos seus registros</h2><p>Use o mesmo código secreto em seus aparelhos. Alterações divergentes ficam guardadas para conferência.</p><form><label>Código de 32 caracteres<input name="code" type="password" autocomplete="off"></label><button type="submit" class="button primary">Conectar código</button> <button type="button" data-cloud-new class="button secondary">Gerar código</button> <button type="button" data-cloud-show class="button secondary">Mostrar meu código</button> <button type="button" data-cloud-sync class="button secondary">Sincronizar agora</button></form><p data-history-count></p><button type="button" data-cloud-history class="button secondary">Revisar e sincronizar histórico</button><p data-cloud-status role="status"></p><div data-cloud-conflicts></div>';
   const form=section.querySelector('form')!;
   const input=form.elements.namedItem('code') as HTMLInputElement;
   section.querySelector('[data-cloud-new]')!.addEventListener('click',()=>{
@@ -156,11 +177,34 @@ export function createProductCloud(options:CloudOptions) {
    catch{message='Não foi possível salvar o código no aparelho.';updateStatus();return;}
    input.value='';input.type='password';void sync();
   });
+  section.querySelector('[data-cloud-history]')!.addEventListener('click',async()=>{
+   const history=options.history,meta=read();
+   if(!history||!meta){message='Conecte o código antes de sincronizar o histórico.';updateStatus();return;}
+   if(meta.history){void sync();return;}
+   try{
+    const records=await collectHistory(history.get(),history.rules,meta.device);
+    const label=section?.querySelector<HTMLElement>('[data-history-count]');
+    if(!label)return;
+    label.textContent=records.length+' registros locais identificados, incluindo histórico de treino, corrida, medidas e saúde quando disponíveis.';
+    if(section?.querySelector('[data-confirm-history]'))return;
+    const confirm=document.createElement('button');
+    confirm.type='button';confirm.className='button primary';confirm.dataset.confirmHistory='1';
+    confirm.textContent='Confirmar sincronização do histórico';
+    label.after(confirm);
+    confirm.onclick=()=>{
+     const current=read();
+     if(current?.code!==meta.code)return;
+     try{localStorage.setItem(key,JSON.stringify({...current,history:true}));}
+     catch{message='Não foi possível gravar a autorização neste aparelho.';updateStatus();return;}
+     confirm.remove();void sync();
+    };
+   }catch{message='Não foi possível preparar o histórico.';updateStatus();}
+  });
   section.querySelector('[data-cloud-sync]')!.addEventListener('click',()=>void sync());
   message=message||(read()?'Cadastro ativo neste aparelho.':'Salvo no aparelho. Conecte um código para sincronizar.');
   updateStatus();void sync();
  }
  window.addEventListener('online',()=>void sync());
- window.setInterval(()=>{if(!document.hidden)void sync();},15000);
+ window.setInterval(()=>{if(!document.hidden)void sync();},5000);
  return {mount};
 }
