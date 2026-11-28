@@ -1110,7 +1110,7 @@ export function render() {  if(tab!=='semana')stopWorkoutFocus();
   if (tab === 'inicio') renderHome();
   if (tab === 'backup') renderBackup();
   if (tab === 'mais') renderMore();
-  if (tab === 'atividade') renderActivity();
+  if (tab === 'atividade' || tab === 'corrida') renderActivity(tab === 'corrida');
   if (tab === 'desafio10k') renderChallenge10k();
   if (tab === 'semana') {renderWeek();restoreDraft();bindWorkoutFocus();}
   if (tab === 'biblioteca') renderLibrary();

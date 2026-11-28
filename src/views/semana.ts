@@ -111,7 +111,7 @@ export function renderWeek() {
     name.toUpperCase() +
     '</div><h2>' +
     displayedFocus +
-    '</h2><p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="primary" data-focus-start type="button">Iniciar modo treino</button><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
+    '</h2><p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="secondary" data-go="corrida" type="button">Registrar corrida com foto e vídeo</button><button class="primary" data-focus-start type="button">Iniciar modo treino</button><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
     items.filter((_, i) => record['done' + i]).length +
     ' de ' +
     items.length +
