@@ -75,6 +75,6 @@ checkWhileVisible();
 
 if ('serviceWorker' in navigator && window.isSecureContext && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).catch(() => {});
+    void navigator.serviceWorker.register(new URL(`${import.meta.env.BASE_URL}sw.js`, document.baseURI), {updateViaCache:'none'}).catch(() => {});
   }, {once:true});
 }

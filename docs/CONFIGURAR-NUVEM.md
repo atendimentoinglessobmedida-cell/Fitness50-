@@ -2,7 +2,7 @@
 
 1. Exporte o backup JSON no aparelho que contém o histórico. Use um projeto Supabase de homologação no primeiro teste.
 2. Aplique `docs/nuvem-produto-v2.sql` no SQL Editor. O script é aditivo. Mantém `app_state` e as funções antigas do AnaFitness. No projeto, a extensão pgcrypto deve estar no esquema `extensions`.
-3. Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` na Vercel. A segunda variável aceita a chave publicável ou a chave anon legada. Use autenticação HTTPS. A chave de servidor fica fora do frontend.
+3. Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em Settings → Secrets and variables → Actions → Variables do GitHub. A segunda variável aceita a chave publicável ou a chave anon legada. Use autenticação HTTPS. A chave de servidor fica fora do frontend.
 4. Abra **Planejar semana → Nuvem de séries e planos** no preview. Gere um código forte ou use o código que você já possui no AnaFitness. Conecte o mesmo código no segundo aparelho. Guarde o código em local seguro. Ele dá acesso à cópia desse aplicativo.
 5. Valide em dois aparelhos de teste antes de configurar produção. Registre uma série offline, reconecte e confira a presença no segundo aparelho. Confira também a área de divergências.
 

@@ -1,6 +1,5 @@
 # Fitness 50
 
-O GitHub é a fonte do código e a Vercel é o destino de publicação. A integração Git publica o ramo `main` no projeto [Fitness 50 da Vercel](https://vercel.com/equipesonar-1862/fitness50). O GitHub Actions verifica o build em Node.js 22. Use o domínio de produção atribuído no painel da Vercel e confira o commit em `/version.json`.
 
 ## Executar localmente
 
@@ -24,3 +23,7 @@ A importação troca os dados ativos deste endereço pelo backup escolhido e gua
 ## Prompt executado
 
 > Migre o Fitness 50 para GitHub e Vercel. Use `main` como fonte da publicação, remova as dependências de build do AppDeploy e mantenha a instalação antiga disponível para exportação. Adicione importação de backups com validação e preservação dos dados existentes no destino. Teste a transferência com registros fictícios da versão antiga, a instalação e a verificação de versão. Publique a alteração na Vercel e indique o que foi confirmado no deploy e no domínio de produção.
+
+## Publicação
+
+O GitHub Actions publica `dist` no GitHub Pages após validar tipos, testes e build na branch `main`. Em Settings → Pages, selecione GitHub Actions como origem. Para trazer dados do endereço anterior, recupere pela nuvem já configurada ou transfira um backup pelo aplicativo e confira o histórico antes de remover o app antigo.

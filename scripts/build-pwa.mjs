@@ -16,9 +16,11 @@ const paths = (await walk(root)).filter(path => /\.(html|css|js|png|json)$/.test
 const hash = createHash('sha256');
 for (const path of paths) hash.update(path).update(await readFile(path));
 const cache = 'fitness50-shell-' + hash.digest('hex').slice(0,16);
-const assets = paths.map(path=>'/'+path.slice(root.length+1).replaceAll('\\','/'));
+const assets = paths.map(path=>path.slice(root.length+1).replaceAll('\\','/'));
 const worker = `const CACHE = ${JSON.stringify(cache)};
-const ASSETS = ${JSON.stringify(assets)};
+const SCOPE = new URL(self.registration.scope);
+const INDEX = new URL("index.html", SCOPE).pathname;
+const ASSETS = ${JSON.stringify(assets)}.map(path => new URL(path, SCOPE).pathname);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
 });
@@ -31,8 +33,8 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
-    event.respondWith(fetch(request).catch(() => caches.open(CACHE).then(cache => cache.match('/index.html'))));
+  if (request.mode === 'navigate' && (url.pathname === SCOPE.pathname || url.pathname === INDEX)) {
+    event.respondWith(fetch(request).catch(() => caches.open(CACHE).then(cache => cache.match(INDEX))));
   } else if (ASSETS.includes(url.pathname)) {
     event.respondWith(caches.open(CACHE).then(cache => cache.match(url.pathname)).then(hit => hit || fetch(request)));
   }

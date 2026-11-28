@@ -65,7 +65,7 @@ export function bindTreadmill(root: HTMLElement, type: HTMLSelectElement, minute
     try {
       const image = await imageForOCR(file);
       const {createWorker,PSM} = await import('tesseract.js');
-      const base = new URL('/ocr/',location.origin);
+      const base = new URL(`${import.meta.env.BASE_URL}ocr/`, document.baseURI);
       const worker = await createWorker('eng',1,{
         workerPath:new URL('worker.min.js',base).href,
         corePath:new URL('tesseract-core-lstm.wasm.js',base).href,
