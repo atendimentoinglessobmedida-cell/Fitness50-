@@ -47,9 +47,12 @@ export function bindTreadmill(root: HTMLElement, type: HTMLSelectElement, minute
   const refresh = () => { group.hidden = type.value !== 'Corrida'; };
   type.addEventListener('change',refresh);
   refresh();
+  let suggestedDuration: string | undefined;
   function copyDuration() {
     const value = durationMinutes(time.value);
-    if (value !== null && !minutes.value) minutes.value = String(Math.round(value*100)/100);
+    if (value === null || (minutes.value && minutes.value !== suggestedDuration)) return;
+    suggestedDuration = String(Math.round(value*100)/100);
+    minutes.value = suggestedDuration;
   }
   time.addEventListener('change',copyDuration);
   button.addEventListener('click',async () => {
