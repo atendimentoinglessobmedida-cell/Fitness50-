@@ -1569,5 +1569,16 @@ document.addEventListener('change', event => {
 export const originalMetrics=new WeakMap<HTMLInputElement,string>();
 document.addEventListener('focusin',e=>{const t=e.target;if(tab!=='semana'||!(t instanceof HTMLInputElement)||!t.matches('[data-sets],[data-reps],[data-load]')||t.disabled||t.readOnly)return;originalMetrics.set(t,t.value);t.value='';});
 document.addEventListener('focusout',e=>{const t=e.target;if(!(t instanceof HTMLInputElement)||!originalMetrics.has(t))return;if(!t.value.trim())t.value=originalMetrics.get(t) ?? '';originalMetrics.delete(t);if(tab==='semana'&&dirty)keepDraft();});
-render();
+function openRunLink() {
+  if (location.hash !== '#corrida' || tab === 'corrida') return;
+  if (tab === 'semana' && dirty) keepDraft();
+  dirty = false;
+  const now = new Date();
+  week = monday(now);
+  day = (now.getDay() + 6) % 7;
+  go('corrida');
+}
+window.addEventListener('hashchange', openRunLink);
+if (location.hash === '#corrida') openRunLink();
+else render();
 initProductCloud();
