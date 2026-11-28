@@ -57,6 +57,14 @@ export function exerciseMetricFields(n:string,reps:string,load:string,i:number,r
  perSetFields(i,record,reps);
 }
 
+function restBetweenSets(name: string, prescription: string, guidance: string) {
+  if (isCardioExercise(name) || !/^\s*\d+\s*[×x]/i.test(prescription)) return '';
+  const specific = guidance.match(/descanso(?: de)?\s+(\d+(?:[–-]\d+)?\s*(?:s|min))\b/i)?.[1];
+  const interval = specific ?? (/leg press|hip thrust|agachamento/i.test(name)
+    ? '90–120 s' : /abdominal|prancha/i.test(name) ? '45–60 s' : '60–90 s');
+  return '<p class="footnote">Descanso entre séries: ' + escapeHTML(interval) + '</p>';
+}
+
 export function renderWeek() {
   const [name, defaultFocus] = DAYS[day];
   const specialFocus = ['','', 'Descanso · treino não realizado', 'Personal · musculação completa moderada', 'Pernas moderado + funcional 18h50', 'Superiores + core leve', 'Recuperação ativa · descanso se cansado'];
@@ -104,7 +112,7 @@ export function renderWeek() {
           (record['done' + i] ? 'checked' : '') +
           '><span>' +
           escapeHTML(n) +
-          '</span></label>' +
+          '</span></label>' + restBetweenSets(n, record['reps' + i] || reps, load) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +
