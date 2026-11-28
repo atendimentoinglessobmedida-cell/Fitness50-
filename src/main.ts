@@ -1,3 +1,4 @@
+import {treadmillNotes} from './treadmillForm';
 import {completeRunMetrics} from './runMetrics.ts';
 import {ask,notify} from './feedback';
 import { renderActivity, renderBackup, renderHome, renderMore } from './views/inicio';
@@ -1302,8 +1303,18 @@ document.addEventListener('click', async e => {
   if(t.id==='save-extra-activity'){
     const minutes=Number($<HTMLInputElement>('#extra-minutes').value),date=$<HTMLInputElement>('#extra-date').value;
     if(!(minutes>0)||!date){notify('Informe data e duração válida.');return;}
-    data.extraActivities.push({type:$<HTMLInputElement>('#extra-type').value,date,week:monday(new Date(date+'T12:00:00')),day:(new Date(date+'T12:00:00').getDay()+6)%7,minutes,notes:$<HTMLInputElement>('#extra-notes').value.trim(),savedAt:new Date().toISOString()});
-    save();tab='semana';render();return;
+    const type=$<HTMLSelectElement>('#extra-type').value;
+    const notes=treadmillNotes($('#content'),$<HTMLTextAreaElement>('#extra-notes').value.trim(),type);
+    if(notes===null)return;
+    const dateTime=new Date(date+'T12:00:00');
+    const activity={type,date,week:monday(dateTime),day:(dateTime.getDay()+6)%7,minutes,notes,savedAt:new Date().toISOString()};
+    data.extraActivities.push(activity);
+    if (!save()) {
+      data.extraActivities.splice(data.extraActivities.indexOf(activity),1);
+      return;
+    }
+    notify('Atividade salva neste aparelho.');
+    tab='semana';render();return;
   }
   if(t.id==='save-health-tracking'){
     const name=$<HTMLInputElement>('#track-name').value.trim(),value=$<HTMLInputElement>('#track-value').value.trim(),unit=$<HTMLInputElement>('#track-unit').value.trim(),date=$<HTMLInputElement>('#track-date').value;

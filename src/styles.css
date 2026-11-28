@@ -280,3 +280,7 @@ dialog form { display:flex; flex-wrap:wrap; gap:8px; }
  .beta-muted, .footnote, header p { color:#d4e4ee!important; }
  a { color:#93dbff; }
 }
+
+.treadmill-form { border:1px solid currentColor; border-radius:12px; padding:12px; margin:12px 0; min-inline-size:0; }
+.treadmill-form input { max-width:100%; }
+.treadmill-form legend { font-weight:700; }

@@ -1,3 +1,4 @@
+import {savedLesson} from '../treadmill';
 import { $, DAYS, data, escapeHTML, monday, shift } from '../main';
 import type { Activity, Challenge } from '../model';
 
@@ -14,9 +15,14 @@ export function rewards50(){
 
 export function unifiedActivities(){const out:Activity[]=Object.entries(data.weeks||{}).flatMap(([w,days])=>Object.entries(days||{}).filter(([,r])=>r?.savedAt).map(([i,r])=>({date:shift(w,Number(i)),name:DAYS[Number(i)]?.[1]||'Treino',type:'Treino',duration:Number(r.duration)||0,notes:r.notes||'',details:r})));(data.extraActivities||[]).forEach(x=>out.push({date:x.date,name:x.type,type:'Atividade extra',duration:Number(x.minutes)||0,notes:x.notes||'',details:x}));const c:Partial<Challenge>=data.challenge10k||{};Object.entries(c.logs||{}).forEach(([k,r])=>{if(!r.savedAt&&!r.completed)return;const [w,kind]=k.split(':');out.push({date:shift('2026-11-18',Number(w)*7+(kind==='easy'?0:kind==='interval'?(c.moveToFriday?.[Number(w)]?2:3):4)),name:kind==='long'?'Corrida longa':kind==='easy'?'Corrida leve':'Intervalado',type:'Desafio 10 km',duration:Number(r.duration)||0,notes:r.notes||'',details:r});});return out.sort((x,y)=>y.date.localeCompare(x.date));}
 
+function lessonLink(notes?: string) {
+  const url = savedLesson(notes);
+  return url ? '<p><a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Abrir a aula ↗</a></p>' : '';
+}
+
 export function renderHistory() {
   const rows=Object.entries(data.weeks||{}).flatMap(([wk,rs])=>DAYS.map((d,i)=>({name:d[0],focus:d[1],date:shift(wk,i),r:rs[i]}))).filter(x=>x.r?.savedAt).sort((a,b)=>b.date.localeCompare(a.date));
-  const unified=unifiedActivities(),dates=[...new Set(unified.map(x=>x.date))];$('#content').innerHTML='<section class="panel"><h2>Histórico unificado</h2><p>Treinos, corridas e atividades extras por data.</p><div class="history-calendar">'+dates.slice(0,35).map(d=>'<button data-history-date="'+d+'">'+d.slice(5)+'<small>'+unified.filter(x=>x.date===d).length+' atividades</small></button>').join('')+'</div>'+unified.map(x=>'<details class="history-group" data-history-group="'+x.date+'"><summary>'+escapeHTML(x.date)+' · '+escapeHTML(x.name)+' <small>'+escapeHTML(x.type)+' · '+x.duration+' min</small></summary><p>'+escapeHTML(x.notes||'Sem observações')+'</p><pre>'+escapeHTML(JSON.stringify(x.details,null,2))+'</pre></details>').join('')+'</section>'+ '<section class="panel"><h2>Histórico de treinos</h2>' +
+  const unified=unifiedActivities(),dates=[...new Set(unified.map(x=>x.date))];$('#content').innerHTML='<section class="panel"><h2>Histórico unificado</h2><p>Treinos, corridas e atividades extras por data.</p><div class="history-calendar">'+dates.slice(0,35).map(d=>'<button data-history-date="'+d+'">'+d.slice(5)+'<small>'+unified.filter(x=>x.date===d).length+' atividades</small></button>').join('')+'</div>'+unified.map(x=>'<details class="history-group" data-history-group="'+x.date+'"><summary>'+escapeHTML(x.date)+' · '+escapeHTML(x.name)+' <small>'+escapeHTML(x.type)+' · '+x.duration+' min</small></summary><p>'+escapeHTML(x.notes||'Sem observações')+'</p>'+lessonLink(x.notes)+'<pre>'+escapeHTML(JSON.stringify(x.details,null,2))+'</pre></details>').join('')+'</section>'+ '<section class="panel"><h2>Histórico de treinos</h2>' +
     (rows.length
       ? rows
           .map(
