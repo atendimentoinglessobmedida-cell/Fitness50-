@@ -1,10 +1,14 @@
+import {preserveDailyBackup} from './backupStorage';
+import {renderProduct,canEditProductWeek} from './productView';
+import {commitProduct,productData} from './productStorage';
+import {normalizeExercise,numberInput} from './productWeek';
 import {treadmillNotes} from './treadmillForm';
 import {completeRunMetrics} from './runMetrics.ts';
 import {ask,notify} from './feedback';
 import { renderActivity, renderBackup, renderHome, renderMore } from './views/inicio';
 import { renderChallenge10k } from './views/desafio';
 import { extraExerciseHTML, renderPlanning, renderWeek } from './views/semana';
-import { LIBRARY, libraryNormalize, renderLibrary } from './views/biblioteca';
+import { libraryCatalog, libraryNormalize, renderLibrary } from './views/biblioteca';
 import { renderGuides, renderHub, renderSpotifyTraining } from './views/videos';
 import { renderHistory, renderProgress, rewards50 } from './views/evolucao';
 import { renderNutrition } from './views/alimentacao';
@@ -119,6 +123,7 @@ export const DAYS: [string,string,WorkoutPlan[number]][] = [
 ];
 export const KEY = 'fitness50-v1';
 export let storageReadable = true;
+let libraryFromWorkout = false;
 const stored = () => {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -130,7 +135,13 @@ const stored = () => {
   }
 };
 export const data = stored() as FitnessState;
-export const save = (next: FitnessState = data) => {if (!storageReadable) {notify('O armazenamento original está inacessível. Nenhum dado foi substituído.');return false;}try{localStorage.setItem(KEY,JSON.stringify(next));return true;}catch(e){notify('Falha ao salvar. Exporte seus dados.');return false;}};
+export const save = (next:FitnessState=data) => {
+ if(!storageReadable){notify('O armazenamento original está inacessível. Nenhum dado foi substituído.');return false;}
+ try {preserveDailyBackup(localStorage,KEY,iso(new Date()));}
+ catch {console.warn('Não foi possível criar a cópia diária.');}
+ try {localStorage.setItem(KEY,JSON.stringify(next));return true;}
+ catch {notify('Falha ao salvar. Exporte seus dados.');return false;}
+};
 try{const original=localStorage.getItem(KEY);if(original&&!localStorage.getItem('fitness50-backup-20261121'))localStorage.setItem('fitness50-backup-20261121',original);}catch(e){console.warn(e)}
 export const DRAFT_KEY='fitness50-draft-v3';export let dirty=false;
 export function draftFields() {
@@ -962,6 +973,12 @@ export const weeklyIdeasFor=(w:string)=>{
  return [WEEKLY_IDEAS[a],WEEKLY_IDEAS[b]];
 };
 export const plan=()=>{
+ const approved=data.productV2?.plans[week];
+ if(approved)return approved.map(day=>day.map(row=>{
+  const paused=row.reason?.startsWith('Dor ou inchaço relatado.');
+  const prescription=paused?row.reason!:row.sets&&row.reps?row.sets+'×'+row.reps:row.original[1]??'Ajustar';
+  return [row.name,prescription,row.load!==null?row.load+' kg':paused?'Pausado':row.original[2]??'ajustar'];
+ }));
  const p=(data.weekPlans[week]||DAYS.map(d=>d[2].map(x=>[...x]))).map(rows=>rows.map(x=>[...x]));
  // Domingo 22/11: novidades de superiores + preparação de corrida, sem duplicar
  // nomes já programados/registrados nesta semana. Sessão é opcional.
@@ -1013,7 +1030,7 @@ export const plan=()=>{
  return p;
 };
 export const record=(i:number):WeekRecord=>(data.weeks[week]||{})[i]||{};
-export function propose(){const next=shift(week,7),rs=Object.values(data.weeks[week]||{});data.proposals ||= {};data.proposals[next]={plan:plan().map(d=>d.map(x=>[...x])),message:'Base: '+rs.length+' registros, '+rs.reduce((n,r)=>n+(r.extras||[]).length,0)+' exercícios extras e '+rs.filter(r=>Number(r.effort)>=8).length+' sessões intensas. Cargas mantidas, sem progressão automática; quarta de recuperação, personal terça/quinta e funcional sexta. Revise antes de aprovar.'};save();render();}
+
 export const VIDEO_GUIDES = [
  ['Corrida','Técnica e postura de corrida','https://www.youtube.com/results?search_query=educativos+tecnica+de+corrida+postura+brasil','Busca de videoaulas: postura, braços e passada'],
  ['Corrida','Aquecimento antes de correr','https://www.youtube.com/results?search_query=aquecimento+dinamico+antes+de+correr+educativos','Busca de demonstrações de aquecimento dinâmico'],
@@ -1060,7 +1077,7 @@ export const challenge10Date=(w:number,offset:number)=>shift(CHALLENGE10_START,w
 
 export function render() {  $('#beta-back').hidden=tab==='inicio';
   $('#beta-back').textContent=tab==='semana'?'← Início':'← Voltar';
- $('#tabs').innerHTML = ['inicio','semana','evolução','mais']
+ $('#tabs').innerHTML = ['inicio','semana','evolução','saúde','mais']
     .map(
       x =>
         '<button class="' +
@@ -1069,7 +1086,7 @@ export function render() {  $('#beta-back').hidden=tab==='inicio';
         x +
         '">' +
         {
-          inicio: '⌂ Início',
+          inicio: '⌂ Hoje',
           mais: '☰ Mais',
           desafio10k: '🏃 Desafio 10 KM', 
           semana: 'Minha semana',
@@ -1099,13 +1116,14 @@ export function render() {  $('#beta-back').hidden=tab==='inicio';
   if(tab==='complementares')renderHub(true);
   if (tab === 'histórico') renderHistory();
   if (tab === 'conquistas') $('#content').innerHTML=rewards50();
-  if (tab === 'evolução') renderProgress();
+  if (tab === 'evolução') {renderProgress();$('#content').insertAdjacentHTML('afterbegin','<p><button class="primary" data-go="produto">Cargas por exercício e metas</button></p>');}
   if (tab === 'alimentação') renderNutrition();
   if(tab==='saúde'){renderHealth();renderHealthTracking();$('#content').insertAdjacentHTML('afterbegin',healthNav());const sections=Array.from(document.querySelectorAll<HTMLElement>('#content>.panel'));sections.forEach((el,i)=>{if(i===0)return;el.hidden=healthSection==='Exames'?i===3:healthSection==='Medidas'?i===2:i===1||i===2;});const sel=document.querySelector<HTMLSelectElement>('#track-category');if(sel)sel.value=healthSection;}
   if (tab === 'ideias') renderIdeas();
   if (tab === 'spotify') renderSpotifyTraining();
   if (tab === 'agenda') renderAgenda();
-  if (tab === 'planejamento') renderPlanning(); 
+  if (tab === 'planejamento') renderPlanning();
+  if (tab === 'produto') renderProduct($('#content'),()=>go('semana')); 
 }
 // Video-inspired plan, week of 16–22 November 2026 only.
 // The existing saved exercise loads and completed sessions take precedence.
@@ -1307,6 +1325,7 @@ document.addEventListener('click', async e => {
   if(t.dataset.hubCategory){hubCategory=t.dataset.hubCategory;render();return;}
  if(t.dataset.hubAdd){const [n,d,u]=JSON.parse(t.dataset.hubAdd);const w=monday(new Date()),di=(new Date().getDay()+6)%7;if(data.weeks?.[w]?.[di]?.savedAt){notify('Treino já salvo. Use Adicionar atividade para registrar extras.');return;}const p=(data.weekPlans[w]||PERSONAL_FREE_WEIGHTS_PLAN).map(x=>x.map(y=>[...y]));if(p[di].some(x=>x[0]===n)){notify('Já adicionado.');return;}p[di].push([n,d,u||'ajustar']);data.weekPlans[w]=p;save();week=w;day=di;go('semana');return;}
  if(t.dataset.go){
+  if(t.dataset.go==='biblioteca')libraryFromWorkout=tab==='semana';
   if(t.hasAttribute('data-today')){
     if(tab==='semana'&&dirty)keepDraft();
     dirty=false;
@@ -1371,24 +1390,52 @@ document.addEventListener('click', async e => {
   
   if (t.id === 'library-search' || t.id === 'library-muscle' || t.id === 'library-equipment') return;
   if (t.dataset.libraryAdd !== undefined) {
-    const x = LIBRARY[Number(t.dataset.libraryAdd)];
+    const x = libraryCatalog()[Number(t.dataset.libraryAdd)];
     if (!x) return;
-    const targetWeek=monday(new Date()),targetDay=(new Date().getDay()+6)%7;
+    const targetWeek=libraryFromWorkout?week:monday(new Date()),targetDay=libraryFromWorkout?day:(new Date().getDay()+6)%7;
+    if(data.productV2?.plans[targetWeek]){notify('Edite o plano aprovado em Planejar semana para incluir este exercício.');return;}
     if(data.weeks?.[targetWeek]?.[targetDay]?.savedAt){notify('O treino de hoje já foi salvo. Registre exercícios adicionais em atividades extras para preservar o histórico.');return;}
     const current=(data.weekPlans[targetWeek]||PERSONAL_FREE_WEIGHTS_PLAN).map(d=>d.map(y=>[...y]));
     if(current[targetDay].some(y=>libraryNormalize(y[0])===libraryNormalize(x[0]))){notify('Este exercício já está no treino de hoje.');return;}
     current[targetDay].push([x[0],x[1]==='Cardio'?'15 min':'3×12',x[2]==='Peso corporal'?'peso corporal':'ajustar']);
     data.weekPlans[targetWeek]=current;
     save();
-    notify('Exercício adicionado ao treino de hoje.');
+    const p=productData(),name=libraryNormalize(x[0]);
+    commitProduct({...p,recent:[name,...p.recent.filter(item=>item!==name)].slice(0,25)});
+    notify('Exercício adicionado ao treino selecionado.');
     week=targetWeek;day=targetDay;go('semana');
     return;
   }
-  if (t.id === 'propose-week') propose();
-  if (t.id === 'approve-week') {const n=shift(week,7),p=(data.proposals||{})[n];if(p){data.weekPlans[n]=p.plan;delete data.proposals[n];save();tab='planejamento';render();}}
+  if (t.id === 'propose-week') {go('produto');return;}
+  if (t.id === 'approve-week') {const n=shift(week,7),p=(data.proposals||{})[n];if(p&&canEditProductWeek(n)&&!data.productV2?.plans[n]){data.weekPlans[n]=p.plan;delete data.proposals[n];save();tab='planejamento';render();}}
   if (t.id === 'reject-week') {delete data.proposals[shift(week,7)];save();render();}
   if (t.id === 'add-extra') { $('#extra-list').insertAdjacentHTML('beforeend',extraExerciseHTML()); keepDraft(); return; }
   if (t.classList.contains('remove-extra')) { t.closest('.extra-exercise')?.remove(); keepDraft(); return; }
+  if(t.dataset.productSet!==undefined&&tab==='semana'){
+    const index=Number(t.dataset.productSet),row=plan()[day]?.[index];
+    const card=t.closest('.workout-exercise');
+    if(!row||!card)return;
+    const p=productData();
+    const exerciseId=p.plans[week]?.[day]?.[index]?.id??normalizeExercise(row[0])+':'+index;
+    const prefix=week+':'+day+':'+exerciseId+':';
+    const completed=Object.values(p.series).filter(entry=>entry.id.startsWith(prefix));
+    const number=Math.max(0,...completed.map(entry=>entry.number))+1;
+    const sets=numberInput(card.querySelector<HTMLInputElement>('[data-sets]')?.value)??0;
+    if(!sets||number>sets){notify('Todas as séries planejadas já foram registradas.');return;}
+    const reps=numberInput(card.querySelector<HTMLInputElement>('[data-set-reps="'+index+':'+(number-1)+'"]')?.value)??numberInput(card.querySelector<HTMLInputElement>('[data-reps]')?.value);
+    const loadRaw=card.querySelector<HTMLInputElement>('[data-set-load="'+index+':'+(number-1)+'"]')?.value||
+      card.querySelector<HTMLInputElement>('[data-load]')?.value;
+    const load=numberInput(loadRaw?.replace(/\s*kg$/i,''));
+    const id=prefix+number;
+    const entry={id,week,day,exerciseId,name:row[0],number,reps,load,at:new Date().toISOString()};
+    if(!commitProduct({...p,series:{...p.series,[id]:entry}}))return;
+    const checkbox=card.querySelector<HTMLInputElement>('[data-done]');
+    if(checkbox&&number>=sets){checkbox.checked=true;keepDraft();}
+    t.textContent='Registrar série concluída ('+number+' de '+sets+' salvas)';
+    t.disabled=number>=sets;
+    notify('Série '+number+' salva neste aparelho.');
+    return;
+  }
   if (t.id === 'save-workout') {
     const r = {...record(day)};
     document
@@ -1483,12 +1530,15 @@ document.addEventListener('click', async e => {
       } catch { notify('O armazenamento original está inacessível neste navegador.'); }
     } else {
       downloadBackup(serializeBackup(data), 'fitness50-dados.json');
+      try{localStorage.setItem(KEY+'-last-export',new Date().toISOString());}catch{/* download já iniciado */}
+      const reminder=document.getElementById('backup-reminder');
+      if(reminder)reminder.hidden=true;
     }
   }
   if (t.id === 'import-backup') $('#backup-file').click();
   if (t.dataset.recoveryKey !== undefined) {
     const key = decodeURIComponent(t.dataset.recoveryKey);
-    if (key.startsWith(KEY + '-pre-import-')) {
+    if (key.startsWith(KEY + '-pre-import-')||key.startsWith(KEY + '-daily-')) {
       const previous = localStorage.getItem(key);
       if (previous !== null) downloadBackup(previous,'fitness50-' + key.slice(KEY.length + 1).replace(/:/g,'-') + '.json');
     }

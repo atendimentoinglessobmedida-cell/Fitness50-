@@ -1,3 +1,5 @@
+import {productData} from '../productStorage';
+import {normalizeExercise} from '../productWeek';
 import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shift, week } from '../main';
 import type { ExtraExercise, WeekRecord } from '../model';
 
@@ -65,6 +67,14 @@ function restBetweenSets(name: string, prescription: string, guidance: string) {
   return '<p class="footnote">Descanso entre séries: ' + escapeHTML(interval) + '</p>';
 }
 
+function seriesButton(name:string,index:number,prescription:string){
+ if(isCardioExercise(name)||!/^\s*\d+\s*[×x]/i.test(prescription))return '';
+ const p=productData();
+ const id=p.plans[week]?.[day]?.[index]?.id??normalizeExercise(name)+':'+index;
+ const count=Object.values(p.series).filter(set=>set.week===week&&set.day===day&&set.exerciseId===id).length;
+ return '<button class="secondary" data-product-set="'+index+'" type="button">Registrar série concluída'+(count?' ('+count+' salvas)':'')+'</button>';
+}
+
 export function renderWeek() {
   const [name, defaultFocus] = DAYS[day];
   const specialFocus = ['','', 'Descanso · treino não realizado', 'Personal · musculação completa moderada', 'Pernas moderado + funcional 18h50', 'Superiores + core leve', 'Recuperação ativa · descanso se cansado'];
@@ -98,7 +108,7 @@ export function renderWeek() {
     name.toUpperCase() +
     '</div><h2>' +
     displayedFocus +
-    '</h2><p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
+    '</h2><p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
     items.filter((_, i) => record['done' + i]).length +
     ' de ' +
     items.length +
@@ -112,7 +122,7 @@ export function renderWeek() {
           (record['done' + i] ? 'checked' : '') +
           '><span>' +
           escapeHTML(n) +
-          '</span></label>' + restBetweenSets(n, record['reps' + i] || reps, load) +
+          '</span></label>' + restBetweenSets(n, record['reps' + i] || reps, load) + seriesButton(n,i,reps) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +

@@ -61,3 +61,16 @@ test('Desafio 10 km calcula pace e velocidade e rejeita medidas inválidas', () 
   assert.equal(completeRunMetrics({distance:'-1',duration:'30'}),null);
   assert.equal(completeRunMetrics({effort:'11'}),null);
 });
+
+test('backup diário mantém a primeira cópia de cada dia e mostra as dez recentes',async()=>{
+ const {dailyBackups,preserveDailyBackup}=await import('../src/backupStorage.ts');
+ const storage=memory();
+ storage.setItem(key,'original');
+ preserveDailyBackup(storage,key,'2026-11-01');
+ storage.setItem(key,'modificado');
+ preserveDailyBackup(storage,key,'2026-11-01');
+ for(let i=2;i<=12;i++)preserveDailyBackup(storage,key,'2026-11-'+String(i).padStart(2,'0'));
+ assert.equal(storage.getItem(key+'-daily-2026-11-01'),'original');
+ assert.equal(dailyBackups(storage,key).length,10);
+ assert.equal(dailyBackups(storage,key)[0],key+'-daily-2026-11-12');
+});
