@@ -131,7 +131,7 @@ export function renderWeek() {
     (record.duration ?? '') +
     '" placeholder="Ex.: 60"></label><label>Observações<textarea id="notes" placeholder="Como se sentiu?">' +
     escapeHTML(record.notes || '') +
-    '</textarea></label><div class="fields"><label>Modalidade realizada<select id="activity-type"><option>Musculação</option><option>Corrida</option><option>Funcional</option><option>Caminhada</option><option>Misto</option><option>Descanso</option></select></label><label>Distância (km, se houver)<input id="distance" type="number" min="0" step="0.01" value="' + escapeHTML(record.distance ?? '') + '" placeholder="Ex.: 5.29"></label></div><div class="workout-save"><button class="primary" id="save-workout" type="button">✓ Finalizar e salvar treino</button><div id="saved" role="status"></div></div></section>';
+    '</textarea></label><div class="fields"><label>Modalidade realizada<select id="activity-type"><option>Musculação</option><option>Corrida</option><option>Funcional</option><option>Caminhada</option><option>Misto</option><option>Descanso</option></select></label><label>Distância (km, se houver)<input id="distance" type="number" min="0" step="0.01" value="' + escapeHTML(record.distance ?? '') + '" placeholder="Ex.: 5.29"></label></div><div class="workout-save"><button class="primary" id="save-workout" type="button">✓ Finalizar e salvar treino</button><div id="saved" role="status">' + (record.savedAt ? 'Treino de ' + escapeHTML(shift(week,day).split('-').reverse().join('/')) + ' salvo neste aparelho ✓' : '') + '</div></div></section>';
   $<HTMLSelectElement>('#activity-type').value = record.activityType || 'Musculação';
   if (day === 5)
     $('#content').insertAdjacentHTML(

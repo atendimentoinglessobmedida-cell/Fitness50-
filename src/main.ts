@@ -130,7 +130,7 @@ const stored = () => {
   }
 };
 export const data = stored() as FitnessState;
-export const save = () => {if (!storageReadable) {notify('O armazenamento original está inacessível. Nenhum dado foi substituído.');return false;}try{localStorage.setItem(KEY,JSON.stringify(data));return true;}catch(e){notify('Falha ao salvar. Exporte seus dados.');return false;}};
+export const save = (next: FitnessState = data) => {if (!storageReadable) {notify('O armazenamento original está inacessível. Nenhum dado foi substituído.');return false;}try{localStorage.setItem(KEY,JSON.stringify(next));return true;}catch(e){notify('Falha ao salvar. Exporte seus dados.');return false;}};
 try{const original=localStorage.getItem(KEY);if(original&&!localStorage.getItem('fitness50-backup-20261121'))localStorage.setItem('fitness50-backup-20261121',original);}catch(e){console.warn(e)}
 export const DRAFT_KEY='fitness50-draft-v3';export let dirty=false;
 export function draftFields() {
@@ -140,9 +140,13 @@ const draftId = () => week + ':' + day;
 const draftKey = () => DRAFT_KEY + ':' + draftId();
 function keepDraft() {
   if(tab!=='semana'||!document.querySelector('#exercise-list')) return;
-  const fields = Array.from(draftFields(),el=>({value:el.value,checked:el instanceof HTMLInputElement && el.checked}));
+  const fields = Array.from(draftFields(),el=>({
+    value: el instanceof HTMLInputElement && !el.value.trim() ? originalMetrics.get(el) ?? el.value : el.value,
+    checked: el instanceof HTMLInputElement && el.checked,
+  }));
+  const extraCount = document.querySelectorAll('#extra-list .extra-exercise').length;
   try {
-    localStorage.setItem(draftKey(),JSON.stringify({id:draftId(),fields}));
+    localStorage.setItem(draftKey(),JSON.stringify({id:draftId(),fields,extraCount}));
     dirty=true;
   } catch(e) { console.warn(e); }
 }
@@ -151,6 +155,10 @@ function restoreDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(draftKey()) ?? localStorage.getItem(DRAFT_KEY) ?? 'null');
     if (!d || d.id!==draftId() || !Array.isArray(d.fields)) return;
+    const container = document.getElementById('extra-list');
+    if (container && Number.isSafeInteger(d.extraCount) && d.extraCount >= 0 && d.extraCount <= d.fields.length) {
+      container.innerHTML = Array.from({length:d.extraCount},()=>extraExerciseHTML()).join('');
+    }
     draftFields().forEach((el,i)=>{
       if (!d.fields[i]) return;
       if (el instanceof HTMLInputElement && el.type==='checkbox') el.checked=d.fields[i].checked;
@@ -167,7 +175,7 @@ function clearSavedDraft() {
   } catch (e) { console.warn(e); }
 }
 function go(next:string){if(tab==='semana'&&dirty)keepDraft();if(tab!==next)navigationHistory.push(tab);tab=next;render();window.scrollTo(0,0)}
-window.addEventListener('beforeunload',()=>{if(tab==='semana'&&dirty)keepDraft()});
+window.addEventListener('pagehide',()=>{if(tab==='semana'&&dirty)keepDraft()});
 export const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
   if (!element) throw new Error('Elemento ausente: ' + selector);
@@ -1080,7 +1088,7 @@ export function render() {  $('#beta-back').hidden=tab==='inicio';
         '</button>'
     )
     .join('');
-  if (tab === 'inicio') renderHome(value=>{day=value;});
+  if (tab === 'inicio') renderHome();
   if (tab === 'backup') renderBackup();
   if (tab === 'mais') renderMore();
   if (tab === 'atividade') renderActivity();
@@ -1298,7 +1306,17 @@ document.addEventListener('click', async e => {
   if(t.id==='beta-back'){if(tab==='semana'&&dirty)keepDraft();tab=navigationHistory.pop()||'inicio';render();return;}
   if(t.dataset.hubCategory){hubCategory=t.dataset.hubCategory;render();return;}
  if(t.dataset.hubAdd){const [n,d,u]=JSON.parse(t.dataset.hubAdd);const w=monday(new Date()),di=(new Date().getDay()+6)%7;if(data.weeks?.[w]?.[di]?.savedAt){notify('Treino já salvo. Use Adicionar atividade para registrar extras.');return;}const p=(data.weekPlans[w]||PERSONAL_FREE_WEIGHTS_PLAN).map(x=>x.map(y=>[...y]));if(p[di].some(x=>x[0]===n)){notify('Já adicionado.');return;}p[di].push([n,d,u||'ajustar']);data.weekPlans[w]=p;save();week=w;day=di;go('semana');return;}
- if(t.dataset.go){go(t.dataset.go);return;}
+ if(t.dataset.go){
+  if(t.hasAttribute('data-today')){
+    if(tab==='semana'&&dirty)keepDraft();
+    dirty=false;
+    const now=new Date();
+    week=monday(now);
+    day=(now.getDay()+6)%7;
+  }
+  go(t.dataset.go);
+  return;
+ }
  if(t.hasAttribute('data-update-controls')){$('#check-update').focus();return;}
   if(t.id==='save-extra-activity'){
     const minutes=Number($<HTMLInputElement>('#extra-minutes').value),date=$<HTMLInputElement>('#extra-date').value;
@@ -1369,8 +1387,8 @@ document.addEventListener('click', async e => {
   if (t.id === 'propose-week') propose();
   if (t.id === 'approve-week') {const n=shift(week,7),p=(data.proposals||{})[n];if(p){data.weekPlans[n]=p.plan;delete data.proposals[n];save();tab='planejamento';render();}}
   if (t.id === 'reject-week') {delete data.proposals[shift(week,7)];save();render();}
-  if (t.id === 'add-extra') { $('#extra-list').insertAdjacentHTML('beforeend',extraExerciseHTML()); }
-  if (t.classList.contains('remove-extra')) { t.closest('.extra-exercise')?.remove(); }
+  if (t.id === 'add-extra') { $('#extra-list').insertAdjacentHTML('beforeend',extraExerciseHTML()); keepDraft(); return; }
+  if (t.classList.contains('remove-extra')) { t.closest('.extra-exercise')?.remove(); keepDraft(); return; }
   if (t.id === 'save-workout') {
     const r = {...record(day)};
     document
@@ -1387,7 +1405,7 @@ document.addEventListener('click', async e => {
       .forEach(el => (r['load' + el.dataset.load] = el.value));
     document.querySelectorAll<HTMLInputElement>('[data-cardio-field]').forEach(el=>{
       const [i,key]=el.dataset.cardioField!.split(':');
-      (r['cardio'+i] ||= {})[key]=el.value.trim();
+      r['cardio'+i] = {...r['cardio'+i], [key]: el.value.trim()};
     });
     document.querySelectorAll<HTMLElement>('[data-set-rows]').forEach(el=>{
       const i=el.dataset.setRows;
@@ -1405,15 +1423,22 @@ document.addEventListener('click', async e => {
     r.extras = Array.from(document.querySelectorAll('.extra-exercise')).map(el=>({name:(el.querySelector<HTMLInputElement>('.extra-name')?.value ?? '').trim(),reps:(el.querySelector<HTMLInputElement>('.extra-reps')?.value ?? '').trim(),load:(el.querySelector<HTMLInputElement>('.extra-load')?.value ?? '').trim(),notes:(el.querySelector<HTMLInputElement>('.extra-notes')?.value ?? '').trim()})).filter(x=>x.name);
     r.activityType = $<HTMLInputElement>('#activity-type').value;
     r.distance = $<HTMLInputElement>('#distance').value;
-    if (!r.savedAt) {
-      const effectiveDay = plan()[day];
-      const storedWeek = data.weekPlans[week] || DAYS.map(([, , exercises]) => exercises.map(exercise => [...exercise]));
-      storedWeek[day] = effectiveDay;
-      data.weekPlans[week] = storedWeek;
-    }
+    const weekPlans = r.savedAt ? data.weekPlans : {
+      ...data.weekPlans,
+      [week]: (data.weekPlans[week] ?? DAYS.map(([, , exercises]) => exercises)).map(
+        (items,index) => index === day ? plan()[day] : items
+      ),
+    };
     r.savedAt = new Date().toISOString();
-    (data.weeks[week] ||= {})[day] = r;
-    if(!save())return;clearSavedDraft();dirty=false;render();$('#saved').textContent='Treino salvo neste aparelho ✓';notify('Treino salvo neste aparelho.');
+    const weeks = {...data.weeks, [week]: {...data.weeks[week], [day]:r}};
+    keepDraft();
+    if (!save({...data,weeks,weekPlans})) return;
+    data.weeks = weeks;
+    data.weekPlans = weekPlans;
+    clearSavedDraft();
+    dirty=false;
+    render();
+    notify('Treino de ' + shift(week,day).split('-').reverse().join('/') + ' salvo neste aparelho.');
   }
   if (t.dataset.agendaDay !== undefined) { data.agendaDay=Number(t.dataset.agendaDay); save(); render(); }
   if (t.id === 'save-class') {

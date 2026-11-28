@@ -1,13 +1,14 @@
 import {bindTreadmill,treadmillForm} from '../treadmillForm';
-import { $, DAYS, KEY, data, day, escapeHTML, shift, week } from '../main';
+import { $, DAYS, KEY, data, day, escapeHTML, monday, shift, week } from '../main';
 import { backupControls } from '../backup';
 
-export function renderHome(setDay:(value:number)=>void){
+export function renderHome(){
  const records=Object.values(data.weeks||{}).flatMap(w=>Object.values(w||{})).filter(r=>r?.savedAt);
- const todayIndex=(new Date().getDay()+6)%7;
- const currentPlan=(data.weekPlans[week]||DAYS.map(x=>x[2]))[todayIndex]||[];
-  setDay(todayIndex);
- $('#content').innerHTML='<div class="beta-eyebrow">SUA JORNADA FITNESS</div><h2 class="beta-title">Seu treino, <em>seu ritmo.</em></h2><p class="beta-muted">Todos os seus registros anteriores continuam aqui.</p><section class="beta-hero"><div class="beta-eyebrow">TREINO EM DESTAQUE · '+escapeHTML(DAYS[todayIndex][0])+'</div><h2>'+escapeHTML(DAYS[todayIndex][1])+'</h2><p>Planejamento atual · '+currentPlan.length+' exercícios</p><div class="beta-hero-stats"><span><b>'+records.length+'</b><small>Treinos salvos</small></span><span><b>'+((data.extraActivities||[]).length)+'</b><small>Extras</small></span><span><b>'+Object.keys(data.challenge10k?.logs||{}).filter(k=>data.challenge10k.logs[k]?.completed).length+'</b><small>Corridas 10 km</small></span></div><button class="beta-start" data-go="semana">▶ Abrir meu treino →</button></section><button class="beta-add" data-go="atividade">＋ Adicionar atividade ao dia</button><div class="beta-quick"><button data-go="desafio10k"><strong>🏃 Corrida</strong><small>Desafio 10 km</small></button><button data-go="evolução"><strong>📈 Evolução</strong><small>Resultados e histórico</small></button><button data-go="saúde"><strong>♡ Saúde</strong><small>Exames, sono e medidas</small></button><button data-go="vídeos"><strong>▶ Videoaulas</strong><small>Execução e mobilidade</small></button></div><section class="panel"><h3>Backup dos seus dados</h3>'+backupControls(KEY)+'</section>';
+ const now=new Date();
+ const todayIndex=(now.getDay()+6)%7;
+ const todayWeek=monday(now);
+ const currentPlan=(data.weekPlans[todayWeek]||DAYS.map(x=>x[2]))[todayIndex]||[];
+ $('#content').innerHTML='<div class="beta-eyebrow">SUA JORNADA FITNESS</div><h2 class="beta-title">Seu treino, <em>seu ritmo.</em></h2><p class="beta-muted">Todos os seus registros anteriores continuam aqui.</p><section class="beta-hero"><div class="beta-eyebrow">TREINO EM DESTAQUE · '+escapeHTML(DAYS[todayIndex][0])+'</div><h2>'+escapeHTML(DAYS[todayIndex][1])+'</h2><p>Planejamento atual · '+currentPlan.length+' exercícios</p><div class="beta-hero-stats"><span><b>'+records.length+'</b><small>Treinos salvos</small></span><span><b>'+((data.extraActivities||[]).length)+'</b><small>Extras</small></span><span><b>'+Object.keys(data.challenge10k?.logs||{}).filter(k=>data.challenge10k.logs[k]?.completed).length+'</b><small>Corridas 10 km</small></span></div><button class="beta-start" data-go="semana" data-today>▶ Abrir meu treino →</button></section><button class="beta-add" data-go="atividade" data-today>＋ Adicionar atividade ao dia</button><div class="beta-quick"><button data-go="desafio10k"><strong>🏃 Corrida</strong><small>Desafio 10 km</small></button><button data-go="evolução"><strong>📈 Evolução</strong><small>Resultados e histórico</small></button><button data-go="saúde"><strong>♡ Saúde</strong><small>Exames, sono e medidas</small></button><button data-go="vídeos"><strong>▶ Videoaulas</strong><small>Execução e mobilidade</small></button></div><section class="panel"><h3>Backup dos seus dados</h3>'+backupControls(KEY)+'</section>';
 }
 
 export function renderBackup() {
