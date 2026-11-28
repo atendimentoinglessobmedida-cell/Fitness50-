@@ -1,9 +1,9 @@
 name: Fitness 50 build diagnostic
 on:
   push:
-    branches: [main]
+    branches: [main, melhorias-tecnicas-visuais]
   pull_request:
-    branches: [main]
+    branches: [main, melhorias-tecnicas-visuais]
   workflow_dispatch:
 permissions:
   contents: read

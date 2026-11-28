@@ -1,3 +1,6 @@
+import {commitProduct,productData} from '../productStorage';
+import {customProductExercise} from '../productView';
+import {notify} from '../feedback';
 import { $, data, escapeHTML, iso } from '../main';
 
 export const LIBRARY = [
@@ -67,16 +70,37 @@ export const LIBRARY = [
 
 export const libraryNormalize=(v:string)=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 
+export const libraryCatalog=()=>[...LIBRARY,...productData().custom.map(x=>[x.name,x.muscle,x.equipment,'Exercício próprio',x.video??''])];
+let selection='Todos';
 export function renderLibrary() {
   const muscle = data.libraryMuscle || 'Todos';
   const equipment = data.libraryEquipment || 'Todos';
   const query = libraryNormalize(data.libraryQuery);
-  const muscles = ['Todos', ...new Set(LIBRARY.map(x => x[1]))];
-  const equipmentOptions = ['Todos', ...new Set(LIBRARY.map(x => x[2]))];
+  const catalog=libraryCatalog();
+  const muscles = ['Todos', ...new Set(catalog.map(x => x[1]))];
+  const equipmentOptions = ['Todos', ...new Set(catalog.map(x => x[2]))];
   const options = (items:string[], selected:string) => items.map(x => '<option' + (x === selected ? ' selected' : '') + '>' + escapeHTML(x) + '</option>').join('');
-  const filtered = LIBRARY.filter(x => (muscle === 'Todos' || x[1] === muscle) && (equipment === 'Todos' || x[2] === equipment) && query.split(' ').every(q=>libraryNormalize(x.join(' ')).includes(q)));
-  $('#content').innerHTML = '<section class="panel"><div class="eyebrow">BIBLIOTECA FITNESS 50</div><h2>Encontre exercícios</h2><p>Filtre por músculo e equipamento, consulte a técnica e adicione exercícios ao treino selecionado. As referências externas abrem em nova aba. No Workout.cool, selecione equipamento e grupo muscular para localizar a demonstração; o site não oferece aqui um link direto verificado para cada exercício.</p><label>Buscar<input id="library-search" value="' + escapeHTML(data.libraryQuery || '') + '" placeholder="Nome do exercício"></label><div class="fields"><label>Grupo muscular<select id="library-muscle">' + options(muscles,muscle) + '</select></label><label>Equipamento<select id="library-equipment">' + options(equipmentOptions,equipment) + '</select></label></div><p>' + filtered.length + ' exercícios encontrados · adicionar ao treino de hoje: '+escapeHTML(iso(new Date()))+'</p><div class="library-chips">'+muscles.map(m=>'<button data-library-muscle-chip="'+escapeHTML(m)+'" class="'+(muscle===m?'active':'')+'">'+escapeHTML(m)+'</button>').join('')+'</div></section>' + filtered.map(x => {
-    const idx = LIBRARY.indexOf(x);
-    return '<article class="exercise"><b>' + escapeHTML(x[0]) + '</b><p>' + escapeHTML(x[1]) + ' · ' + escapeHTML(x[2]) + '</p><small>' + escapeHTML(x[3]) + '</small><div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(x[0] + ' exercício execução') + '">Imagens ↗</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(x[0] + ' execução exercício') + '">Vídeos ↗</a><a target="_blank" rel="noopener" href="https://www.workout.cool/pt" title="No Workout.cool selecione equipamento e músculo para localizar o exercício">Workout.cool ↗</a></div><button class="secondary" data-library-add="' + idx + '">Adicionar ao treino de hoje</button></article>';
+  const filtered = catalog.filter(x => (selection==='Todos'||(selection==='Favoritos'?productData().favorites:productData().recent).includes(libraryNormalize(x[0]))) && (muscle === 'Todos' || x[1] === muscle) && (equipment === 'Todos' || x[2] === equipment) && query.split(' ').every(q=>libraryNormalize(x.join(' ')).includes(q)));
+  $('#content').innerHTML = '<section class="panel"><div class="eyebrow">BIBLIOTECA FITNESS 50</div><h2>Encontre exercícios</h2><p>Filtre por músculo e equipamento, consulte a técnica e adicione exercícios ao treino selecionado. As referências externas abrem em nova aba. No Workout.cool, selecione equipamento e grupo muscular para localizar a demonstração; o site não oferece aqui um link direto verificado para cada exercício.</p><label>Buscar<input id="library-search" value="' + escapeHTML(data.libraryQuery || '') + '" placeholder="Nome do exercício"></label><div class="fields"><label>Grupo muscular<select id="library-muscle">' + options(muscles,muscle) + '</select></label><label>Equipamento<select id="library-equipment">' + options(equipmentOptions,equipment) + '</select></label><label>Lista<select id="product-library-list">'+options(['Todos','Favoritos','Recentes'],selection)+'</select></label></div><details><summary>Criar exercício próprio</summary><form id="product-library-custom"><label>Nome<input name="name" required></label><label>Grupo<input name="muscle" required></label><label>Equipamento<input name="equipment" required></label><label>Link do vídeo<input name="video" type="url"></label><button class="primary" type="submit">Criar exercício</button></form></details><p>' + filtered.length + ' exercícios encontrados · adicionar ao treino de hoje: '+escapeHTML(iso(new Date()))+'</p><div class="library-chips">'+muscles.map(m=>'<button data-library-muscle-chip="'+escapeHTML(m)+'" class="'+(muscle===m?'active':'')+'">'+escapeHTML(m)+'</button>').join('')+'</div></section>' + filtered.map(x => {
+    const idx = catalog.indexOf(x);
+    return '<article class="exercise"><b>' + escapeHTML(x[0]) + '</b><p>' + escapeHTML(x[1]) + ' · ' + escapeHTML(x[2]) + '</p><small>' + escapeHTML(x[3]) + '</small><div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(x[0] + ' exercício execução') + '">Imagens ↗</a><a target="_blank" rel="noopener" href="' + escapeHTML(x[4]?.startsWith('https://')?x[4]:'https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' execução exercício')) + '">Vídeos ↗</a><a target="_blank" rel="noopener" href="https://www.workout.cool/pt" title="No Workout.cool selecione equipamento e músculo para localizar o exercício">Workout.cool ↗</a></div><button class="secondary" data-library-add="' + idx + '">Adicionar ao treino</button><button class="secondary" data-favorite="'+idx+'" aria-label="Favorito: '+escapeHTML(x[0])+'" aria-pressed="'+productData().favorites.includes(libraryNormalize(x[0]))+'">♡</button></article>';
   }).join('') + (filtered.length?'':'<p>Nenhum exercício encontrado. Tente outro nome ou limpe os filtros.</p>') + '<p class="footnote">As instruções são orientações gerais. Para ajustes individuais de técnica e carga, consulte seu personal.</p>';
+  $('#product-library-list').addEventListener('change',event=>{
+    selection=(event.target as HTMLSelectElement).value;renderLibrary();$('#product-library-list').focus();
+  });
+  $('#product-library-custom').addEventListener('submit',event=>{
+    event.preventDefault();
+    const f=new FormData(event.currentTarget as HTMLFormElement);
+    const [name,muscle,equipment,video]=['name','muscle','equipment','video'].map(key=>String(f.get(key)??'').trim());
+    if(!name||!muscle||!equipment){notify('Preencha nome, grupo e equipamento.');return;}
+    const message=customProductExercise(name,muscle,equipment,video);
+    notify(message);
+    if(message==='Exercício criado.')renderLibrary();
+  });
+  $('#content').querySelectorAll<HTMLButtonElement>('[data-favorite]').forEach(button=>button.addEventListener('click',()=>{
+    const name=libraryNormalize(catalog[Number(button.dataset.favorite)][0]),p=productData(),found=p.favorites.includes(name);
+    if(commitProduct({...p,favorites:found?p.favorites.filter(item=>item!==name):[...p.favorites,name]})){
+      if(selection==='Favoritos')renderLibrary();else button.setAttribute('aria-pressed',String(!found));
+    }
+  }));
 }

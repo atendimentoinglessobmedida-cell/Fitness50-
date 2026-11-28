@@ -16,8 +16,24 @@ export function renderBackup() {
 }
 
 export function renderMore(){
- const list=[['biblioteca','Biblioteca de exercícios'],['vídeos','Vídeos por objetivo'],['complementares','Atividades complementares'],['histórico','Histórico de treinos'],['conquistas','Conquistas'],['alimentação','Alimentação'],['saúde','Saúde'],['ideias','Ideias + Bluefit'],['spotify','Spotify'],['agenda','Agenda integrada'],['planejamento','Planejamento semanal'],['desafio10k','Desafio 10 km'],['backup','Backup dos seus dados']];
- $('#content').innerHTML='<section class="panel"><h2>Mais recursos</h2><p>Todos os módulos do Fitness 50 original continuam disponíveis.</p>'+list.map(([id,name])=>'<button class="beta-more-item" data-go="'+id+'">'+name+' <span>→</span></button>').join('')+'<button class="beta-more-item" data-update-controls>Atualização do aplicativo <span aria-hidden="true">→</span></button></section>';
+ const groups=[
+  ['Treinos e histórico',[['biblioteca','Biblioteca de exercícios'],['planejamento','Calendário semanal'],['desafio10k','Desafio 10 km'],['histórico','Histórico de treinos'],['conquistas','Conquistas']]],
+  ['Vídeos e atividades',[['vídeos','Vídeos por objetivo'],['complementares','Atividades complementares'],['spotify','Spotify'],['ideias','Ideias + Bluefit'],['agenda','Agenda integrada']]],
+  ['Bem-estar e dados',[['alimentação','Alimentação'],['backup','Backup dos seus dados']]],
+ ];
+ $('#content').innerHTML='<section class="panel"><h2>Mais recursos</h2><label>Buscar opção<input type="search" id="more-search"></label><div id="more-results"></div><button class="beta-more-item" data-update-controls>Atualização do aplicativo <span aria-hidden="true">→</span></button></section>';
+ const search=$<HTMLInputElement>('#more-search'),results=$('#more-results');
+ const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const refresh=()=>{
+  const query=normalize(search.value.trim());
+  results.innerHTML=groups.map(([title,items])=>{
+   if(typeof title!=='string'||typeof items==='string')return '';
+   const buttons=items.filter(([,label])=>normalize(title+' '+label).includes(query));
+   return buttons.length?'<section><h3>'+escapeHTML(title)+'</h3>'+buttons.map(([id,label])=>
+    '<button class="beta-more-item" data-go="'+id+'">'+escapeHTML(label)+' <span aria-hidden="true">→</span></button>').join('')+'</section>':'';
+  }).join('')||'<p role="status">Nenhuma opção encontrada.</p>';
+ };
+ search.addEventListener('input',refresh);refresh();
 }
 
 export function renderActivity(){

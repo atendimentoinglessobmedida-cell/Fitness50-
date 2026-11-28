@@ -1,3 +1,4 @@
+import type {ProductData} from './productWeek';
 export type ExerciseRow = string[];
 export type WorkoutPlan = ExerciseRow[][];
 export type WeekRecord = {
@@ -18,6 +19,7 @@ export interface RunRecord {completed?:boolean; savedAt?:string; duration?:strin
 export interface Challenge {logs:Record<string,RunRecord>; moveToFriday:Record<string,boolean>}
 export interface Activity {date:string; name:string; type:string; duration:number; notes:string; details:WeekRecord | ExtraActivity | RunRecord}
 export interface FitnessState {
+ productV2?:ProductData;
  weeks: Record<string, Record<number,WeekRecord>>;
  weekPlans: Record<string,WorkoutPlan>;
  proposals: Record<string,{plan:WorkoutPlan;message:string}>;

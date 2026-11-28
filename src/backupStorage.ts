@@ -1,3 +1,6 @@
+import {mergeProductSeries} from './productMerge.ts';
+import type {ProductData} from './productWeek';
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -56,8 +59,23 @@ export function recoveryKeys(storage: Storage, key: string) {
 }
 
 export function archiveAndRestore(storage: Storage, key: string, contents: string, stamp = new Date().toISOString()) {
-  const restored = JSON.stringify(parseBackup(contents));
+  const backup = parseBackup(contents);
   const current = storage.getItem(key);
+  if(current!==null){
+    let local:unknown;
+    try{local=JSON.parse(current);}catch{/* o original ainda pode ser arquivado como texto */}
+    const oldProduct=isRecord(local)?local.productV2:undefined;
+    const incoming=backup.productV2;
+    if(isRecord(oldProduct)&&oldProduct.version===1&&isRecord(oldProduct.series)){
+      if(incoming===undefined)backup.productV2=oldProduct;
+      else if(isRecord(incoming)&&incoming.version===1&&isRecord(incoming.series)){
+        const {series,conflicts}=mergeProductSeries(oldProduct as unknown as ProductData,incoming as unknown as ProductData);
+        if(conflicts.length)throw new Error('Existem séries diferentes nas duas cópias. A importação foi interrompida.');
+        backup.productV2={...incoming,series};
+      } else throw new Error('Versão de dados de treino incompatível.');
+    }
+  }
+  const restored=JSON.stringify(backup);
   if (current === restored) return;
   if (current !== null) {
     const prefix = key + '-pre-import-' + stamp;
@@ -67,4 +85,17 @@ export function archiveAndRestore(storage: Storage, key: string, contents: strin
     if (storage.getItem(archive)!==current) throw new Error('Não foi possível preservar os dados existentes.');
   }
   storage.setItem(key,restored);
+}
+
+export function dailyBackups(storage: Storage, key:string) {
+  const prefix=key+'-daily-';
+  return Array.from({length:storage.length},(_,index)=>storage.key(index))
+    .filter((item): item is string=>item!==null&&item.startsWith(prefix))
+    .sort().reverse().slice(0,10);
+}
+export function preserveDailyBackup(storage:Storage,key:string,day:string) {
+  const backup=key+'-daily-'+day;
+  if(storage.getItem(backup)!==null)return;
+  const previous=storage.getItem(key);
+  if(previous!==null)storage.setItem(backup,previous);
 }
