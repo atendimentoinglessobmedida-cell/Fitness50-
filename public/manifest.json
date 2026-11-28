@@ -9,7 +9,14 @@
   "description": "Diário de treino e evolução",
   "icons": [
     {
-      "src": "/resources/favicon.png",
+      "src": "/resources/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/resources/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }

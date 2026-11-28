@@ -1,4 +1,5 @@
 import './styles.css';
+import { backupControls, downloadBackup, restoreBackup } from './backup';
 
 const DAYS = [
   [
@@ -1076,7 +1077,7 @@ function renderHome(){
  const todayIndex=(new Date().getDay()+6)%7;
  const currentPlan=(data.weekPlans[week]||DAYS.map(x=>x[2]))[todayIndex]||[];
   day=todayIndex;
- $('#content').innerHTML='<div class="beta-eyebrow">SUA JORNADA FITNESS</div><h2 class="beta-title">Seu treino, <em>seu ritmo.</em></h2><p class="beta-muted">Todos os seus registros anteriores continuam aqui.</p><section class="beta-hero"><div class="beta-eyebrow">TREINO EM DESTAQUE · '+escapeHTML(DAYS[todayIndex][0])+'</div><h2>'+escapeHTML(DAYS[todayIndex][1])+'</h2><p>Planejamento atual · '+currentPlan.length+' exercícios</p><div class="beta-hero-stats"><span><b>'+records.length+'</b><small>Treinos salvos</small></span><span><b>'+((data.extraActivities||[]).length)+'</b><small>Extras</small></span><span><b>'+Object.keys(data.challenge10k?.logs||{}).filter(k=>data.challenge10k.logs[k]?.completed).length+'</b><small>Corridas 10 km</small></span></div><button class="beta-start" data-go="semana">▶ Abrir meu treino →</button></section><button class="beta-add" data-go="atividade">＋ Adicionar atividade ao dia</button><div class="beta-quick"><button data-go="desafio10k"><strong>🏃 Corrida</strong><small>Desafio 10 km</small></button><button data-go="evolução"><strong>📈 Evolução</strong><small>Resultados e histórico</small></button><button data-go="saúde"><strong>♡ Saúde</strong><small>Exames, sono e medidas</small></button><button data-go="vídeos"><strong>▶ Videoaulas</strong><small>Execução e mobilidade</small></button></div><section class="panel"><h3>Seus dados estão preservados</h3><p>Os treinos já salvos, cargas, corridas, desafios e demais registros permanecem no armazenamento original deste aplicativo. Faça backups regularmente.</p><button class="secondary" id="export">Exportar meus dados</button></section>';
+ $('#content').innerHTML='<div class="beta-eyebrow">SUA JORNADA FITNESS</div><h2 class="beta-title">Seu treino, <em>seu ritmo.</em></h2><p class="beta-muted">Todos os seus registros anteriores continuam aqui.</p><section class="beta-hero"><div class="beta-eyebrow">TREINO EM DESTAQUE · '+escapeHTML(DAYS[todayIndex][0])+'</div><h2>'+escapeHTML(DAYS[todayIndex][1])+'</h2><p>Planejamento atual · '+currentPlan.length+' exercícios</p><div class="beta-hero-stats"><span><b>'+records.length+'</b><small>Treinos salvos</small></span><span><b>'+((data.extraActivities||[]).length)+'</b><small>Extras</small></span><span><b>'+Object.keys(data.challenge10k?.logs||{}).filter(k=>data.challenge10k.logs[k]?.completed).length+'</b><small>Corridas 10 km</small></span></div><button class="beta-start" data-go="semana">▶ Abrir meu treino →</button></section><button class="beta-add" data-go="atividade">＋ Adicionar atividade ao dia</button><div class="beta-quick"><button data-go="desafio10k"><strong>🏃 Corrida</strong><small>Desafio 10 km</small></button><button data-go="evolução"><strong>📈 Evolução</strong><small>Resultados e histórico</small></button><button data-go="saúde"><strong>♡ Saúde</strong><small>Exames, sono e medidas</small></button><button data-go="vídeos"><strong>▶ Videoaulas</strong><small>Execução e mobilidade</small></button></div><section class="panel"><h3>Backup dos seus dados</h3>'+backupControls(KEY)+'</section>';
 }
 function renderMore(){
  const list=[['biblioteca','Biblioteca de exercícios'],['vídeos','Vídeos por objetivo'],['complementares','Atividades complementares'],['histórico','Histórico de treinos'],['conquistas','Conquistas'],['alimentação','Alimentação'],['saúde','Saúde'],['ideias','Ideias + Bluefit'],['spotify','Spotify'],['agenda','Agenda integrada'],['planejamento','Planejamento semanal'],['desafio10k','Desafio 10 km']];
@@ -1779,20 +1780,26 @@ document.addEventListener('click', e => {
     alert('Medidas salvas neste aparelho.');
   }
   if (t.id === 'export') {
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json',
-    });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'fitness50-dados.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadBackup(JSON.stringify(data, null, 2), 'fitness50-dados.json');
+  }
+  if (t.id === 'import-backup') $('#backup-file').click();
+  if (t.id === 'export-previous-backup') {
+    const previous = localStorage.getItem(KEY + '-pre-import');
+    if (previous !== null) downloadBackup(previous, 'fitness50-antes-da-importacao.json');
   }
 });
 document.addEventListener('input', e => {
   if(tab==='semana'&&e.target.closest('#content')){dirty=true;keepDraft();}
   if (e.target.id === 'effort')
     $('#effort-label').textContent = e.target.value + '/10';
+});
+
+document.addEventListener('change', event => {
+  const input = event.target;
+  if (input instanceof HTMLInputElement && input.id === 'backup-file' && input.files?.length) {
+    void restoreBackup(KEY, input.files[0], $('#backup-status'));
+    input.value = '';
+  }
 });
 
 const originalMetrics=new WeakMap();

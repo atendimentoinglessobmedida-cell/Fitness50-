@@ -1,11 +1,9 @@
-# Fitness 50 — auditoria independente
+# Fitness 50
 
-Cópia do código-fonte do aplicativo Fitness 50 original para revisão por outra IA. Este repositório é **privado** e não é o ambiente de produção.
-
-## Aplicativo publicado
-https://fitness-50-9t78oa.v2.appdeploy.ai/
+O GitHub é a fonte do código e a Vercel é o destino de publicação. A integração Git publica o ramo `main` no projeto [Fitness 50 da Vercel](https://vercel.com/equipesonar-1862/fitness50). O GitHub Actions verifica o build em Node.js 22. Use o domínio de produção atribuído no painel da Vercel e confira o commit em `/version.json`.
 
 ## Executar localmente
+
 ```bash
 npm install
 npm run dev
@@ -13,28 +11,16 @@ npm run build
 npm run preview
 ```
 
-## Estrutura
-- `src/main.ts`: interface, lógica, treinos, histórico, armazenamento e navegação.
-- `src/styles.css`: estilos responsivos.
-- `index.html`: documento inicial.
-- `public/manifest.json`: metadados do aplicativo.
-- `tests/tests.json`: cenários de teste existentes, **não** testes automatizados executáveis.
-- `vite.config.ts`, `tsconfig.json`, `tailwind.config.js`, `postcss.config.js`: configuração.
+O Vite gera o site em `dist/`. A versão exibida no aplicativo vem de `package.json` e o endpoint `/version.json` identifica a publicação. O manifesto em `public/manifest.json` permite instalar o aplicativo no endereço da Vercel.
 
-## Dados e privacidade
-A persistência usa `localStorage`, incluindo a chave `fitness50-v1`. Este repositório não contém exportações de dados do navegador, histórico pessoal salvo no dispositivo, tokens nem credenciais. Não comite arquivos de backup, exportações pessoais ou segredos.
+## Levar os dados da instalação anterior
 
-## Limitações
-O binário `public/resources/favicon.png` não foi incluído porque a interface de leitura do código não exporta conteúdo binário. Se precisar executar com o ícone original, adicione-o separadamente. O projeto foi copiado sem alterações ao aplicativo publicado. A revisão deve validar links externos e fluxos de navegação em um navegador real.
+1. Abra a instalação antiga no aparelho que já contém os dados, salve o treino em andamento e toque em **Exportar meus dados**.
+2. Abra o domínio de produção da Vercel e toque em **Importar backup** na tela inicial. Selecione o JSON exportado e confirme.
+3. Confira treinos, cargas, histórico e demais registros. Guarde o JSON até verificar a migração e instale o app pelo endereço da Vercel.
 
-## Auditoria solicitada
-1. Revisar acessibilidade, experiência mobile, estrutura do código e performance.
-2. Validar navegação, botão Voltar e preservação de rascunhos.
-3. Conferir integridade e datas do histórico unificado de treinos, corridas e atividades extras.
-4. Testar persistência das cargas, séries, repetições, conclusão, saúde e medidas após recarregar.
-5. Revisar exportação/importação de backups, privacidade e segurança de armazenamento local.
-6. Avaliar gráficos, filtros, biblioteca, vídeos e calendário.
-7. Entregar relatório priorizado com evidências em arquivos/linhas e propostas de correção, **sem publicar mudanças**.
+A importação troca os dados ativos deste endereço pelo backup escolhido e guarda uma cópia dos dados que estavam ali, disponível em **Exportar dados anteriores à importação**. Exporte a cópia anterior antes de fazer outra importação se quiser mantê-la. Cada endereço tem seu próprio armazenamento local. Os backups ficam no aparelho e podem conter dados de saúde. Evite colocá-los no GitHub ou em links públicos. A sincronização entre aparelhos requer autenticação e um banco de dados e ainda não está implementada.
 
-## Prompt para outra IA
-> Audite o código completo do Fitness 50 neste repositório privado. Analise arquitetura, bugs, testes, UX mobile, acessibilidade, segurança, persistência e integridade histórica. Identifique falhas reproduzíveis e riscos de perda de dados, cite arquivos e linhas e proponha um plano de melhorias priorizado. Não altere a produção nem use dados pessoais reais. 
+## Prompt executado
+
+> Migre o Fitness 50 para GitHub e Vercel. Use `main` como fonte da publicação, remova as dependências de build do AppDeploy e mantenha a instalação antiga disponível para exportação. Adicione importação de backups com validação e preservação dos dados existentes no destino. Teste a transferência com registros fictícios da versão antiga, a instalação e a verificação de versão. Publique a alteração na Vercel e indique o que foi confirmado no deploy e no domínio de produção.
