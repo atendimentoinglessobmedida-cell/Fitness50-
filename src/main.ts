@@ -1,7 +1,8 @@
+import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocus';
 import {preserveDailyBackup} from './backupStorage';
-import {renderProduct,canEditProductWeek} from './productView';
+import {renderProduct,canEditProductWeek,initProductCloud} from './productView';
 import {commitProduct,productData} from './productStorage';
-import {normalizeExercise,numberInput} from './productWeek';
+import {normalizeExercise,numberInput,isPersonalRecord} from './productWeek';
 import {treadmillNotes} from './treadmillForm';
 import {completeRunMetrics} from './runMetrics.ts';
 import {ask,notify} from './feedback';
@@ -1075,7 +1076,8 @@ data.challenge10k ||= {logs:{},moveToFriday:{}};
 export let challenge10Week=0;
 export const challenge10Date=(w:number,offset:number)=>shift(CHALLENGE10_START,w*7+offset);
 
-export function render() {  $('#beta-back').hidden=tab==='inicio';
+export function render() {  if(tab!=='semana')stopWorkoutFocus();
+  $('#beta-back').hidden=tab==='inicio';
   $('#beta-back').textContent=tab==='semana'?'← Início':'← Voltar';
  $('#tabs').innerHTML = ['inicio','semana','evolução','saúde','mais']
     .map(
@@ -1110,12 +1112,12 @@ export function render() {  $('#beta-back').hidden=tab==='inicio';
   if (tab === 'mais') renderMore();
   if (tab === 'atividade') renderActivity();
   if (tab === 'desafio10k') renderChallenge10k();
-  if (tab === 'semana') {renderWeek();restoreDraft();}
+  if (tab === 'semana') {renderWeek();restoreDraft();bindWorkoutFocus();}
   if (tab === 'biblioteca') renderLibrary();
   if (tab === 'vídeos') renderGuides();
   if(tab==='complementares')renderHub(true);
   if (tab === 'histórico') renderHistory();
-  if (tab === 'conquistas') $('#content').innerHTML=rewards50();
+  if (tab === 'conquistas') $('#content').innerHTML=productData().gamification?rewards50():'<section class="panel"><p>Motivação desativada.</p><button data-go="produto" class="secondary">Abrir preferências</button></section>';
   if (tab === 'evolução') {renderProgress();$('#content').insertAdjacentHTML('afterbegin','<p><button class="primary" data-go="produto">Cargas por exercício e metas</button></p>');}
   if (tab === 'alimentação') renderNutrition();
   if(tab==='saúde'){renderHealth();renderHealthTracking();$('#content').insertAdjacentHTML('afterbegin',healthNav());const sections=Array.from(document.querySelectorAll<HTMLElement>('#content>.panel'));sections.forEach((el,i)=>{if(i===0)return;el.hidden=healthSection==='Exames'?i===3:healthSection==='Medidas'?i===2:i===1||i===2;});const sel=document.querySelector<HTMLSelectElement>('#track-category');if(sel)sel.value=healthSection;}
@@ -1123,7 +1125,7 @@ export function render() {  $('#beta-back').hidden=tab==='inicio';
   if (tab === 'spotify') renderSpotifyTraining();
   if (tab === 'agenda') renderAgenda();
   if (tab === 'planejamento') renderPlanning();
-  if (tab === 'produto') renderProduct($('#content'),()=>go('semana')); 
+  if (tab === 'produto') renderProduct($('#content'),()=>go('semana'));
 }
 // Video-inspired plan, week of 16–22 November 2026 only.
 // The existing saved exercise loads and completed sessions take precedence.
@@ -1433,7 +1435,8 @@ document.addEventListener('click', async e => {
     if(checkbox&&number>=sets){checkbox.checked=true;keepDraft();}
     t.textContent='Registrar série concluída ('+number+' de '+sets+' salvas)';
     t.disabled=number>=sets;
-    notify('Série '+number+' salva neste aparelho.');
+    startExerciseRest(card);
+    notify(p.gamification&&isPersonalRecord(Object.values(p.series),entry)?'Série salva. Nova maior carga registrada para este exercício.':'Série '+number+' salva neste aparelho.');
     return;
   }
   if (t.id === 'save-workout') {
@@ -1567,3 +1570,4 @@ export const originalMetrics=new WeakMap<HTMLInputElement,string>();
 document.addEventListener('focusin',e=>{const t=e.target;if(tab!=='semana'||!(t instanceof HTMLInputElement)||!t.matches('[data-sets],[data-reps],[data-load]')||t.disabled||t.readOnly)return;originalMetrics.set(t,t.value);t.value='';});
 document.addEventListener('focusout',e=>{const t=e.target;if(!(t instanceof HTMLInputElement)||!originalMetrics.has(t))return;if(!t.value.trim())t.value=originalMetrics.get(t) ?? '';originalMetrics.delete(t);if(tab==='semana'&&dirty)keepDraft();});
 render();
+initProductCloud();

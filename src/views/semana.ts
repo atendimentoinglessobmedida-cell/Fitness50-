@@ -64,7 +64,9 @@ function restBetweenSets(name: string, prescription: string, guidance: string) {
   const specific = guidance.match(/descanso(?: de)?\s+(\d+(?:[–-]\d+)?\s*(?:s|min))\b/i)?.[1];
   const interval = specific ?? (/leg press|hip thrust|agachamento/i.test(name)
     ? '90–120 s' : /abdominal|prancha/i.test(name) ? '45–60 s' : '60–90 s');
-  return '<p class="footnote">Descanso entre séries: ' + escapeHTML(interval) + '</p>';
+  const last=Number(interval.match(/\d+(?=\s*(?:s|min))/i)?.[0]??60);
+ const seconds=interval.includes('min')?last*60:last;
+ return '<p class="footnote" data-rest-seconds="'+seconds+'">Descanso entre séries: ' + escapeHTML(interval) + '</p>';
 }
 
 function seriesButton(name:string,index:number,prescription:string){
@@ -93,6 +95,7 @@ export function renderWeek() {
     : focus;
   const displayedFocus=week >= '2026-11-09' && data.personalFreeWeightsWeeks?.[week] && !(data.weeks[week]||{})[day]?.savedAt ? PERSONAL_FREE_WEIGHTS_LABELS[day] : week >= '2026-11-09' && data.pplLegsRestoredNov2026 && !(data.weeks[week]||{})[day]?.savedAt ? PPL_LABELS[day] : week >= '2026-11-09' ? actualFocus : focus;
   $('#content').innerHTML =
+    '<section class="panel" data-focus-nav hidden><p data-focus-label></p><p data-focus-timer role="timer"></p><button class="secondary" data-focus-skip type="button" hidden>Pular descanso</button> <button class="secondary" data-focus-next type="button">Próximo exercício</button> <button class="secondary" data-focus-exit type="button">Sair da tela cheia</button></section>' +
     '<div class="days">' +
     DAYS.map(
       (d, i) =>
@@ -108,7 +111,7 @@ export function renderWeek() {
     name.toUpperCase() +
     '</div><h2>' +
     displayedFocus +
-    '</h2><p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
+    '</h2><p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="primary" data-focus-start type="button">Iniciar modo treino</button><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
     items.filter((_, i) => record['done' + i]).length +
     ' de ' +
     items.length +

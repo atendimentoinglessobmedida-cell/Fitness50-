@@ -1,0 +1,5 @@
+-- Guia SQL do Fitness 50.
+-- A sincronização é opcional: execute o arquivo irmão nuvem-produto-v2.sql em homologação.
+-- Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY (chave publicável ou anon),
+-- publique um preview e conecte um mesmo código de 32 caracteres em aparelhos de teste.
+-- Nenhuma chave secreta de servidor deve aparecer no frontend ou no GitHub.

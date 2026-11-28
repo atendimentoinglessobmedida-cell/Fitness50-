@@ -8,7 +8,7 @@ export interface DoneSet {
  number:number; at:string;
 }
 export interface ProductData {
- version:1; plans:Record<string,WeekPlan>; series:Record<string,DoneSet>; custom:CatalogExercise[];
+ version:1; plans:Record<string,WeekPlan>; planHistory?:Record<string,WeekPlan[]>; series:Record<string,DoneSet>; custom:CatalogExercise[];
  favorites:string[]; recent:string[]; gamification:boolean; restWeeks:string[]; workoutGoal?:number; volumeGoal?:number;
 }
 export interface Evidence {
@@ -29,7 +29,8 @@ export function shiftWeekDate(value:string,days=7) {
 export function numberInput(raw:unknown) {
  if(typeof raw==='number')return Number.isFinite(raw)&&raw>=0?raw:null;
  if(typeof raw!=='string'||!/^\d+(?:[.,]\d+)?$/.test(raw.trim()))return null;
- return Number(raw.replace(',','.'));
+ const value=Number(raw.replace(',','.'));
+ return Number.isFinite(value)?value:null;
 }
 export function makeRow(name:string,original:string[],catalog:CatalogExercise[],id:string,load:number|null=null) {
  const known=catalog.find(entry=>normalizeExercise(entry.name)===normalizeExercise(name));
@@ -116,4 +117,11 @@ export function weeklyStreak(series:DoneSet[],start:string,goal:number,rest:stri
   count++;
  }
  return count;
+}
+
+export function isPersonalRecord(series:DoneSet[],entry:DoneSet) {
+ if(entry.load===null||entry.reps===null||entry.reps<1)return false;
+ const comparable=series.filter(set=>normalizeExercise(set.name)===normalizeExercise(entry.name)&&
+  set.load!==null&&set.reps!==null&&set.reps>0);
+ return comparable.length>0&&entry.load>Math.max(...comparable.map(set=>set.load!));
 }

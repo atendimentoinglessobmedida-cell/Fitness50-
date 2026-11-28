@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyProduct,exerciseStats,makeRow,proposeWeek,weeklyStreak,type DoneSet,type WeekPlan} from '../src/productWeek.ts';
+import {emptyProduct,exerciseStats,isPersonalRecord,makeRow,proposeWeek,weeklyStreak,type DoneSet,type WeekPlan} from '../src/productWeek.ts';
 
 const catalog=[{name:'Flexora',muscle:'Pernas',equipment:'Máquina'},{name:'Flexora sentada',muscle:'Pernas',equipment:'Máquina'}];
 const plan=(load:number|null=20):WeekPlan=>[[makeRow('Flexora',['Flexora','3×12'],catalog,'a',load)],[],[],[],[],[],[]];
@@ -50,4 +50,11 @@ test('merge acrescenta séries de outro aparelho e sinaliza edição divergente'
  assert.deepEqual(result.series.a,set);
  assert.equal(result.series.b.number,2);
  assert.equal(Object.keys(local.series).length,1);
+});
+
+test('recorde exige carga registrada que supere a referência anterior',()=>{
+ const set:DoneSet={id:'1',week:'2026-11-23',day:1,exerciseId:'a',name:'Flexora',reps:10,load:20,number:1,at:'2026-11-24'};
+ assert.equal(isPersonalRecord([],set),false);
+ assert.equal(isPersonalRecord([set],{...set,id:'2',load:21}),true);
+ assert.equal(isPersonalRecord([set],{...set,id:'2',load:21,reps:null}),false);
 });

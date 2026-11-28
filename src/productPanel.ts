@@ -7,6 +7,7 @@ interface Adapter {
  evidence:(week:string)=>Record<string,Evidence>;
  catalog:()=>CatalogExercise[];
  recovery:(week:string)=>boolean;
+ healthCount?:()=>number;
  canApprove:(week:string)=>boolean;
  close:()=>void;
  esc:(value:unknown)=>string;
@@ -41,6 +42,10 @@ export function productPanel(root:HTMLElement,app:Adapter) {
   }
   const daysDone=new Set(Object.values(p.series).filter(x=>x.week===source.week).map(x=>x.day)).size;
   const volume=[...volumes.values()].reduce((s,[now])=>s+now,0);
+  const sessions=new Set(Object.values(p.series).map(entry=>entry.week+':'+entry.day)).size;
+  const health=app.healthCount?.()??0;
+  const level=1+Math.floor((sessions*10+health*5)/100);
+  const badges=[sessions>0?'Primeira sessão':'',sessions>=4?'Quatro dias com registros':'',health>0?'Cuidado registrado':''].filter(Boolean);
   root.innerHTML=header+
    (draft?'<section class="card panel"><h3>Revisar semana de '+esc(target)+'</h3><p>Os ajustes ficam nesta tela até a aprovação.</p><label>Exercício para adicionar<select id="product-candidate">'+catalog().map(x=>'<option>'+esc(x.name)+'</option>').join('')+'</select></label>'+
     '<label>Dia de destino<select id="product-day">'+days.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'</select></label><button class="button secondary" data-product="add">Adicionar exercício</button>'+
@@ -51,7 +56,7 @@ export function productPanel(root:HTMLElement,app:Adapter) {
    (summaries.length?summaries.map(x=>'<details><summary>'+esc(x.name)+' · '+esc(x.trend)+'</summary><p>Recorde de carga: '+x.max.toFixed(1)+' kg. '+(x.oneRM?'1RM estimado: '+x.oneRM.toFixed(1)+' kg. Estimativa para acompanhamento.':'')+'</p><h4>Carga por semana</h4>'+chart(x.points,'load')+'<h4>Volume por semana</h4>'+chart(x.points,'volume')+'</details>').join(''):'<p>Ainda não há séries com métricas suficientes para exibir.</p>')+
    '<h4>Volume por grupo muscular</h4>'+([...volumes.entries()].map(([group,[now,last]])=>'<p>'+esc(group)+' · '+now.toFixed(1)+' kg nesta semana · '+last.toFixed(1)+' kg na anterior</p>').join('')||'<p>Sem volume registrado.</p>')+'</section>'+
    '<section class="card panel"><h3>Metas no meu ritmo</h3><label><input type="checkbox" id="product-gamification" '+(p.gamification?'checked':'')+'> Mostrar motivação semanal</label>'+
-   (p.gamification?'<p>'+daysDone+' de '+esc(p.workoutGoal??3)+' dias com séries registradas. Sequência: '+weeklyStreak(Object.values(p.series),source.week,p.workoutGoal??3,p.restWeeks)+' semana(s). Volume: '+volume.toFixed(1)+' kg'+(p.volumeGoal?' de '+p.volumeGoal+' kg.':'.')+'</p><label>Meta de dias<input id="product-goal" type="number" min="1" max="7" value="'+esc(p.workoutGoal??3)+'"></label><label>Meta de volume (kg, opcional)<input id="product-volume" type="number" min="0" value="'+esc(p.volumeGoal??'')+'"></label><button class="button secondary" data-product="goals">Salvar metas</button> <button class="button secondary" data-product="rest">'+(p.restWeeks.includes(source.week)?'Retirar marcação de descanso':'Marcar semana de descanso')+'</button>':'')+'</section>';
+   (p.gamification?'<p>Nível '+level+' · '+(badges.length?badges.join(' · '):'Comece no seu ritmo.')+'</p><p>'+daysDone+' de '+esc(p.workoutGoal??3)+' dias com séries registradas. Sequência: '+weeklyStreak(Object.values(p.series),source.week,p.workoutGoal??3,p.restWeeks)+' semana(s). Volume: '+volume.toFixed(1)+' kg'+(p.volumeGoal?' de '+p.volumeGoal+' kg.':'.')+'</p><label>Meta de dias<input id="product-goal" type="number" min="1" max="7" value="'+esc(p.workoutGoal??3)+'"></label><label>Meta de volume (kg, opcional)<input id="product-volume" type="number" min="0" value="'+esc(p.volumeGoal??'')+'"></label><button class="button secondary" data-product="goals">Salvar metas</button> <button class="button secondary" data-product="rest">'+(p.restWeeks.includes(source.week)?'Retirar marcação de descanso':'Marcar semana de descanso')+'</button>':'')+'</section>';
  }
  function dayDestination(){return Number(root.querySelector<HTMLSelectElement>('#product-day')?.value??0);}
  root.oninput=event=>{
@@ -113,7 +118,9 @@ export function productPanel(root:HTMLElement,app:Adapter) {
     report('Confira séries, repetições e cargas antes de aprovar.');return;
    }
    const p=app.get();
-   if(app.commit({...p,plans:{...p.plans,[target]:draft}})){draft=null;approved('Semana aprovada e salva neste aparelho.');}
+   const previous=p.plans[target];
+   const retired=previous ? {...p.planHistory,[target]:[...(p.planHistory?.[target]??[]),previous]} : p.planHistory;
+   if(app.commit({...p,planHistory:retired,plans:{...p.plans,[target]:draft}})){draft=null;approved('Semana aprovada e salva neste aparelho.');}
    return;
   }
   render();
