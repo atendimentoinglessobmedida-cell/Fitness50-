@@ -12,7 +12,7 @@ export function treadmillForm() {
   return '<fieldset class="treadmill-form" data-treadmill><legend>Corrida guiada por vídeo</legend>' +
     '<label>Link da aula<input data-lesson-url type="url" placeholder="https://"></label>' +
     '<label>Foto do painel da esteira<input data-treadmill-image type="file" accept="image/jpeg,image/png,image/webp"></label>' +
-    '<p>A leitura funciona melhor com números e unidades visíveis. Na primeira leitura, o app baixa o leitor. A foto é processada no aparelho.</p>' +
+    '<p>A leitura funciona melhor com números e unidades visíveis. Na primeira leitura, o app baixa o leitor e depois o guarda para uso sem internet. A foto é processada no aparelho.</p>' +
     '<button type="button" class="button secondary" data-read-treadmill>Ler foto da esteira</button>' +
     '<p data-treadmill-status role="status"></p><div class="fields">' +
     fields.map(([key,label,placeholder])=>'<label>'+label+'<input data-treadmill-metric="'+key+'" inputmode="'+(key==='time'||key==='pace'?'text':'decimal')+'" placeholder="'+placeholder+'"></label>').join('') +

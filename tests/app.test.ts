@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {archiveAndRestore, parseBackup, recoveryKeys, serializeBackup} from '../src/backupStorage.ts';
+import {archiveAndRestore, MAX_RECOVERY_COPIES, parseBackup, recoveryKeys, serializeBackup} from '../src/backupStorage.ts';
 import {completeRunMetrics} from '../src/runMetrics.ts';
 import {isNewRelease, parseRelease} from '../src/release.ts';
 
@@ -60,4 +60,16 @@ test('Desafio 10 km calcula pace e velocidade e rejeita medidas inválidas', () 
   assert.deepEqual(completeRunMetrics({distance:'4',duration:'30'}),{distance:'4',duration:'30',pace:'7:30',speed:'8.00'});
   assert.equal(completeRunMetrics({distance:'-1',duration:'30'}),null);
   assert.equal(completeRunMetrics({effort:'11'}),null);
+});
+test('mantém apenas as cópias recentes e preserva a chave legada', () => {
+  const storage = memory();
+  storage.setItem(key,JSON.stringify(state('0 kg')));
+  storage.setItem(key+'-pre-import','legado');
+  for (let i=1;i<=MAX_RECOVERY_COPIES+3;i++)
+    archiveAndRestore(storage,key,serializeBackup(state(i+' kg')),'2026-11-28T12:00:'+String(i).padStart(2,'0')+'.000Z');
+  const copies = recoveryKeys(storage,key);
+  assert.equal(copies.length,MAX_RECOVERY_COPIES);
+  assert.equal(JSON.parse(storage.getItem(copies[0])!).weeks['2026-11-23'][0].load0,(MAX_RECOVERY_COPIES+2)+' kg');
+  assert.equal(storage.getItem(key+'-pre-import'),'legado');
+  assert.deepEqual(JSON.parse(storage.getItem(key)!),state((MAX_RECOVERY_COPIES+3)+' kg'));
 });
