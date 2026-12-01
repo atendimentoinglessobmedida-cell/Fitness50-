@@ -10,15 +10,15 @@ const cardio = (title: string, location: Location, minutes: string, guidance: st
 const row = (name: string, reps: string, rest = 90): ExerciseRow => [name,reps,'Descanso de ' + rest + ' s'];
 const core = row('Abdominal na polia','3×12–15',60);
 const lower = strength('Inferiores e core','Academia',[
-  row('Leg press','3×8–10',120),row('Cadeira flexora','3×10–12'),row('Cadeira extensora','3×10–12'),
+  row('Leg press','3×8–10',150),row('Cadeira flexora','3×10–12'),row('Cadeira extensora','3×10–12'),
   row('Hip thrust','3×8–12',120),row('Panturrilha','3×12–15',60),row('Abdominal na polia','3×10–15',60),row('Prancha','2×45 s',60),
 ]);
 const personalUpper = strength('Superiores com personal','Personal',[
-  row('Supino inclinado com halteres','3×8–10',120),row('Remada unilateral','3×8–12',120),row('Desenvolvimento','3×8–12'),
+  row('Supino inclinado com halteres','3×8–10',120),row('Remada unilateral','3×8–12',120),row('Desenvolvimento','3×8–12',120),
   row('Elevação lateral','3×12–20',60),row('Crucifixo inverso','3×12–15',60),row('Rosca direta','2×10–12',60),row('Tríceps francês','2×10–12',60),
 ]);
 const personalLower = strength('Inferiores e core com personal','Personal',[
-  row('Agachamento com halteres','3×8–12',120),row('Terra romeno','3×8–10',120),row('Afundo búlgaro','3×8–10 por perna',120),
+  row('Agachamento com halteres','3×8–12',120),row('Terra romeno','3×8–10',150),row('Afundo búlgaro','3×8–10 por perna',120),
   row('Elevação pélvica','3×10–12'),row('Panturrilha','3×12–20',60),row('Abdominal reverso','3×12–15',60),row('Dead bug','2×10 por lado',60),
 ]);
 const upper = strength('Superiores Shape 3D','Academia',[
@@ -33,7 +33,7 @@ const functional = strength('Funcional com peso corporal','Litoral',[
   row('Flexão inclinada','2×8–12',60),row('Agachamento livre','2×10–12',60),row('Afundo com apoio','2×8 por perna',60),row('Prancha','2×20–30 s',60),
 ],'30 min');
 const home = strength('Superiores com halteres','Casa',[
-  row('Supino no chão com halteres','2×8–12'),row('Remada unilateral','2×8–12'),row('Elevação lateral','2×12–15',60),row('Rosca direta','2×10–12',60),
+  row('Supino no chão com halteres','2×8–12',120),row('Remada unilateral','2×8–12'),row('Elevação lateral','2×12–15',60),row('Rosca direta','2×10–12',60),
 ],'35 min');
 const off = cardio('Descanso ou caminhada','Casa','Até 20 min','Caminhada leve opcional.','recovery');
 const special: Record<string,Day> = {
