@@ -1,3 +1,4 @@
+import {shapeContext} from './shape3d';
 import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocus';
 import {preserveDailyBackup} from './backupStorage';
 import {renderProduct,canEditProductWeek,initProductCloud} from './productView';
@@ -11,7 +12,7 @@ import { renderChallenge10k } from './views/desafio';
 import { extraExerciseHTML, renderPlanning, renderWeek } from './views/semana';
 import { libraryCatalog, libraryNormalize, renderLibrary } from './views/biblioteca';
 import { renderGuides, renderHub, renderSpotifyTraining } from './views/videos';
-import { renderHistory, renderProgress, rewards50 } from './views/evolucao';
+import { renderHistory, renderProgress, rewards50, shapeWeeklyReport } from './views/evolucao';
 import { renderNutrition } from './views/alimentacao';
 import { renderHealth, renderHealthTracking } from './views/saude';
 import { renderAgenda, renderIdeas } from './views/agenda';
@@ -146,7 +147,10 @@ export const save = (next:FitnessState=data) => {
 try{const original=localStorage.getItem(KEY);if(original&&!localStorage.getItem('fitness50-backup-20261121'))localStorage.setItem('fitness50-backup-20261121',original);}catch(e){console.warn(e)}
 export const DRAFT_KEY='fitness50-draft-v3';export let dirty=false;
 export function draftFields() {
-  return document.querySelectorAll<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>('#content input,#content textarea,#content select');
+  return [
+    ...document.querySelectorAll<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>('#content input:not([data-set-rir]),#content textarea,#content select'),
+    ...document.querySelectorAll<HTMLInputElement>('#content [data-set-rir]'),
+  ];
 }
 const draftId = () => week + ':' + day;
 const draftKey = () => DRAFT_KEY + ':' + draftId();
@@ -158,7 +162,7 @@ function keepDraft() {
   }));
   const extraCount = document.querySelectorAll('#extra-list .extra-exercise').length;
   try {
-    localStorage.setItem(draftKey(),JSON.stringify({id:draftId(),fields,extraCount}));
+    localStorage.setItem(draftKey(),JSON.stringify({id:draftId(),fields,extraCount,shape:!!shapeForWorkout(week,day)}));
     dirty=true;
   } catch(e) { console.warn(e); }
 }
@@ -973,6 +977,17 @@ export const weeklyIdeasFor=(w:string)=>{
  const a=(idx*2)%WEEKLY_IDEAS.length,b=(idx*2+1)%WEEKLY_IDEAS.length;
  return [WEEKLY_IDEAS[a],WEEKLY_IDEAS[b]];
 };
+export function shapeForWorkout(w:string, d:number) {
+ const shape = shapeContext(data,w,d);
+ if (!shape) return undefined;
+ const id = w+':'+d;
+ try {
+  const draft = JSON.parse(localStorage.getItem(DRAFT_KEY+':'+id) ?? localStorage.getItem(DRAFT_KEY) ?? 'null');
+  if (draft?.id === id && draft.shape !== true) return undefined;
+ } catch { return undefined; }
+ return shape;
+}
+
 export const plan=()=>{
  const approved=data.productV2?.plans[week];
  if(approved)return approved.map(day=>day.map(row=>{
@@ -1028,7 +1043,7 @@ export const plan=()=>{
   const video=['Corrida guiada IBX Running','30 min','https://www.youtube.com/watch?v=9TxO3D0169Q'];
   if(run>=0)rows.splice(run,1,video);else rows.push(video);
  }
- return p;
+ return p.map((rows,index)=>shapeForWorkout(week,index)?.rows ?? rows);
 };
 export const record=(i:number):WeekRecord=>(data.weeks[week]||{})[i]||{};
 
@@ -1118,7 +1133,7 @@ export function render() {  if(tab!=='semana')stopWorkoutFocus();
   if(tab==='complementares')renderHub(true);
   if (tab === 'histórico') renderHistory();
   if (tab === 'conquistas') $('#content').innerHTML=productData().gamification?rewards50():'<section class="panel"><p>Motivação desativada.</p><button data-go="produto" class="secondary">Abrir preferências</button></section>';
-  if (tab === 'evolução') {renderProgress();$('#content').insertAdjacentHTML('afterbegin','<p><button class="primary" data-go="produto">Cargas por exercício e metas</button></p>');}
+  if (tab === 'evolução') {renderProgress();$('#content').insertAdjacentHTML('afterbegin',shapeWeeklyReport());$('#content').insertAdjacentHTML('afterbegin','<p><button class="primary" data-go="produto">Cargas por exercício e metas</button></p>');}
   if (tab === 'alimentação') renderNutrition();
   if(tab==='saúde'){renderHealth();renderHealthTracking();$('#content').insertAdjacentHTML('afterbegin',healthNav());const sections=Array.from(document.querySelectorAll<HTMLElement>('#content>.panel'));sections.forEach((el,i)=>{if(i===0)return;el.hidden=healthSection==='Exames'?i===3:healthSection==='Medidas'?i===2:i===1||i===2;});const sel=document.querySelector<HTMLSelectElement>('#track-category');if(sel)sel.value=healthSection;}
   if (tab === 'ideias') renderIdeas();
@@ -1398,9 +1413,12 @@ document.addEventListener('click', async e => {
     if(data.productV2?.plans[targetWeek]){notify('Edite o plano aprovado em Planejar semana para incluir este exercício.');return;}
     if(data.weeks?.[targetWeek]?.[targetDay]?.savedAt){notify('O treino de hoje já foi salvo. Registre exercícios adicionais em atividades extras para preservar o histórico.');return;}
     const current=(data.weekPlans[targetWeek]||PERSONAL_FREE_WEIGHTS_PLAN).map(d=>d.map(y=>[...y]));
+    const shape = shapeForWorkout(targetWeek,targetDay);
+    if(shape) current[targetDay] = shape.rows.map(row=>[...row]);
     if(current[targetDay].some(y=>libraryNormalize(y[0])===libraryNormalize(x[0]))){notify('Este exercício já está no treino de hoje.');return;}
     current[targetDay].push([x[0],x[1]==='Cardio'?'15 min':'3×12',x[2]==='Peso corporal'?'peso corporal':'ajustar']);
     data.weekPlans[targetWeek]=current;
+    if(shape) (data.shape3dCustomDays ??= {})[targetWeek+':'+targetDay]=true;
     save();
     const p=productData(),name=libraryNormalize(x[0]);
     commitProduct({...p,recent:[name,...p.recent.filter(item=>item!==name)].slice(0,25)});
@@ -1463,9 +1481,10 @@ document.addEventListener('click', async e => {
       const prior=r['individualSets'+i]||[];
       const rows=Array.from({length:count},(_,j)=>({
         reps:el.querySelector<HTMLInputElement>('[data-set-reps="'+i+':'+j+'"]')?.value.trim()||'',
-        load:el.querySelector<HTMLInputElement>('[data-set-load="'+i+':'+j+'"]')?.value.trim()||''
+        load:el.querySelector<HTMLInputElement>('[data-set-load="'+i+':'+j+'"]')?.value.trim()||'',
+        rir:el.querySelector<HTMLInputElement>('[data-set-rir="'+i+':'+j+'"]')?.value.trim()||''
       }));
-      r['individualSets'+i]=rows.some(x=>x.reps||x.load)?rows:prior;
+      r['individualSets'+i]=rows.some(x=>x.reps||x.load||x.rir)?rows:prior;
     });
     r.effort = Number($<HTMLInputElement>('#effort').value);
     r.duration = $<HTMLInputElement>('#duration').value;

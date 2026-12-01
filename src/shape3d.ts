@@ -1,0 +1,152 @@
+import type { ExerciseRow, FitnessState } from './model';
+
+type Location = 'Academia' | 'Personal' | 'Casa' | 'Litoral';
+type Day = { title: string; location: Location; minutes: string; kind: 'strength' | 'run' | 'recovery'; rows: ExerciseRow[] };
+
+const strength = (title: string, location: Location, rows: ExerciseRow[], minutes = '45–60 min'): Day =>
+  ({ title, location, rows, kind: 'strength', minutes });
+const cardio = (title: string, location: Location, minutes: string, guidance: string, kind: Day['kind'] = 'run'): Day =>
+  ({title, location, minutes, kind, rows:[[title,minutes,guidance]]});
+const row = (name: string, reps: string, rest = 90): ExerciseRow => [name,reps,'Descanso de ' + rest + ' s'];
+const core = row('Abdominal na polia','3×12–15',60);
+const lower = strength('Inferiores e core','Academia',[
+  row('Leg press','3×8–10',120),row('Cadeira flexora','3×10–12'),row('Cadeira extensora','3×10–12'),
+  row('Hip thrust','3×8–12',120),row('Panturrilha','3×12–15',60),row('Abdominal na polia','3×10–15',60),row('Prancha','2×45 s',60),
+]);
+const personalUpper = strength('Superiores com personal','Personal',[
+  row('Supino inclinado com halteres','3×8–10',120),row('Remada unilateral','3×8–12',120),row('Desenvolvimento','3×8–12'),
+  row('Elevação lateral','3×12–20',60),row('Crucifixo inverso','3×12–15',60),row('Rosca direta','2×10–12',60),row('Tríceps francês','2×10–12',60),
+]);
+const personalLower = strength('Inferiores e core com personal','Personal',[
+  row('Agachamento com halteres','3×8–12',120),row('Terra romeno','3×8–10',120),row('Afundo búlgaro','3×8–10 por perna',120),
+  row('Elevação pélvica','3×10–12'),row('Panturrilha','3×12–20',60),row('Abdominal reverso','3×12–15',60),row('Dead bug','2×10 por lado',60),
+]);
+const upper = strength('Superiores Shape 3D','Academia',[
+  row('Supino inclinado','3×8–10',120),row('Puxada alta','3×8–12',120),row('Remada baixa','3×8–12',120),
+  row('Elevação lateral','4×12–20',60),row('Face pull','3×12–15',60),row('Rosca Scott','3×10–12',60),row('Tríceps na polia','3×10–12',60),
+]);
+const recovery = cardio('Recuperação ativa','Casa','25–35 min','Caminhada e mobilidade leves ou descanso.','recovery');
+const intervals = cardio('Corrida intervalada','Academia','29–39 min','10 min de aquecimento, 6–8 tiros de 40 s com 80–100 s de recuperação e 5–10 min leves. Use 14–15 km/h somente se já tolera essa velocidade com controle. Com fadiga, faça corrida leve ou caminhada.');
+const aerobic = cardio('Corrida aeróbica','Academia','30–40 min','Ritmo conversável. Troque por caminhada se a recuperação estiver ruim.');
+const aerobicCore = {...aerobic,title:'Corrida aeróbica e core',minutes:'40–50 min',rows:[...aerobic.rows,core,row('Prancha lateral','2×30 s por lado',60)]};
+const functional = strength('Funcional com peso corporal','Litoral',[
+  row('Flexão inclinada','2×8–12',60),row('Agachamento livre','2×10–12',60),row('Afundo com apoio','2×8 por perna',60),row('Prancha','2×20–30 s',60),
+],'30 min');
+const home = strength('Superiores com halteres','Casa',[
+  row('Supino no chão com halteres','2×8–12'),row('Remada unilateral','2×8–12'),row('Elevação lateral','2×12–15',60),row('Rosca direta','2×10–12',60),
+],'35 min');
+const off = cardio('Descanso ou caminhada','Casa','Até 20 min','Caminhada leve opcional.','recovery');
+const special: Record<string,Day> = {
+  '2026-12-20':cardio('Corrida leve ou caminhada','Litoral','35 min','Ritmo conversável.'),
+  '2026-12-21':functional,
+  '2026-12-22':cardio('Corrida leve ou caminhada','Litoral','30 min','Ritmo conversável.'),
+  '2026-12-23':functional,
+  '2026-12-24':home,'2026-12-25':off,'2026-12-26':upper,'2026-12-27':aerobic,
+  '2026-12-28':lower,'2026-12-29':upper,'2026-12-30':recovery,
+  '2026-12-31':{...personalLower,title:'Inferiores',location:'Academia'},
+  '2027-01-01':off,'2027-01-02':upper,'2027-01-03':aerobicCore,'2027-01-04':lower,'2027-01-05':personalUpper,
+};
+const regular = [lower,personalUpper,recovery,personalLower,intervals,upper,aerobicCore];
+
+export function shapeDay(date: string, day: number) {
+  if (date < '2026-11-30') return undefined;
+  return special[date] ?? regular[day];
+}
+
+export function weeklyDate(week: string, day: number) {
+  const date = new Date(week + 'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate() + day);
+  return date.toISOString().slice(0,10);
+}
+
+export function shapeNutrition(day: Day) {
+  return {
+    before: day.kind === 'recovery' ? 'Hidrate-se e mantenha sua rotina de refeições.' : 'Água e um carboidrato que você tolere, como banana ou pão. Ajuste a porção à sessão.',
+    after: day.kind === 'recovery' ? 'Siga sua alimentação habitual.' : 'Combine proteína e carboidrato. Ex.: ovos ou tofu com arroz e legumes, também sem caseína.',
+    recovery: day.kind === 'strength' ? 'Se houver dor, inchaço ou fadiga persistente, reduza a sessão. Evite tiros em dias de pernas.' : 'Se o sono ou a recuperação estiverem ruins, escolha caminhada ou descanso.',
+  };
+}
+
+export function shapeContext(state: FitnessState, week: string, day: number) {
+  const record = state.weeks?.[week]?.[day];
+  const hasIndexedRecord = record && Object.keys(record).some(key=>/^(savedAt|done|reps|load|sets|cardio|individualSets|extras)/.test(key));
+  if (hasIndexedRecord || state.productV2?.plans[week] || state.shape3dCustomDays?.[week + ':' + day]) return undefined;
+  return shapeDay(weeklyDate(week,day),day);
+}
+
+export function targetRepetitions(prescription: string) {
+  const match = prescription.match(/^\d+×(\d+)(?:[–-](\d+))?(?!\d)/);
+  return /\bs\b/.test(prescription) ? 0 : Number(match?.[2] ?? match?.[1] ?? 0);
+}
+const clean = (name: string) => name.trim().toLocaleLowerCase('pt-BR');
+const kilos = (load: string) => /^(\d+(?:[.,]\d+)?)\s*kg$/i.test(load.trim()) ? Number(load.trim().replace(',','.').replace(/\s*kg$/i,'')) : null;
+
+export function exerciseHistory(state: FitnessState, name: string, date: string, targetReps: number, targetSets: number) {
+  const sessions = Object.entries(state.weeks).flatMap(([week, days]) => Object.entries(days).flatMap(([day, record]) => {
+    const when = weeklyDate(week,Number(day));
+    if (!record.savedAt || when >= date) return [];
+    const index = state.weekPlans[week]?.[Number(day)]?.findIndex(row => clean(row[0]) === clean(name)) ?? -1;
+    if (index < 0 || !record['done'+index]) return [];
+    const sets = record['individualSets'+index] as {load:string;reps:string;rir?:string}[] | undefined;
+    const load = sets?.filter(set=>set.load).at(-1)?.load || String(record['load'+index] ?? '');
+    return [{when,sets,load}];
+  })).sort((a,b)=>b.when.localeCompare(a.when));
+  const last = sessions[0];
+  if (!last?.load) return 'Calibrar · sem carga anterior compatível';
+  const recent = sessions.slice(0,2);
+  const load = kilos(last.load);
+  const qualified = recent.length === 2 && targetReps > 0 && targetSets > 0 && load !== null && load > 0 && recent.every(session =>
+    session.sets?.length === targetSets && session.sets.every(set =>
+      /^\d+$/.test(set.reps) && Number(set.reps) >= targetReps && /^\d+$/.test(set.rir ?? '') && Number(set.rir ?? "") >= 2 && kilos(set.load) === load));
+  if (qualified && load !== null) {
+    const format = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
+    return 'Aumentar se houver incremento disponível de 2,5–5%: '+
+      format.format(load*1.025)+'–'+format.format(load*1.05)+' kg · última carga: '+last.load;
+  }
+  const hard = last.sets?.some(set=>set.rir === '0' || set.rir === '1');
+  return (hard ? 'Reduzir se o esforço continuar alto' : 'Manter e registrar repetições e RIR') + ' · última carga: ' + last.load;
+}
+
+export function weeklySummary(state: FitnessState, week: string) {
+  const end = weeklyDate(week,6);
+  const fallsWithin = (date: string) => date >= week && date <= end;
+  const training = Object.entries(state.weeks[week] ?? {}).filter(([,record])=>record.savedAt);
+  const series = new Map<string,number>();
+  const loads: {name:string;load:string;date:string}[] = [];
+  let minutes = 0;
+  for (const [day, record] of training) {
+    minutes += Number(record.duration) || 0;
+    const rows = state.weekPlans[week]?.[Number(day)] ?? [];
+    rows.forEach(([name],index)=>{
+      if (!record['done'+index]) return;
+      const sets = record['individualSets'+index] as {reps:string;load:string;rir?:string}[] | undefined;
+      const effective = sets?.filter(set=>Number(set.reps)>0 && /^[0-3]$/.test(set.rir ?? '')).length ?? 0;
+      if (effective) {
+        const group = /agachamento|leg press|flexora|extensora|terra|hip thrust|pélvica|afundo|panturrilha/i.test(name) ? 'Inferiores' :
+          /abdominal|prancha|dead bug/i.test(name) ? 'Core' : /supino|remada|puxada|rosca|desenvolvimento|elevação lateral|face pull|crucifixo|tríceps/i.test(name) ? 'Superiores' : 'Outros';
+        series.set(group,(series.get(group) ?? 0)+effective);
+      }
+      const load = sets?.filter(set=>set.load).at(-1)?.load || String(record['load'+index] ?? '');
+      if (load && !/descanso|https?:/i.test(load)) loads.push({name,load,date:weeklyDate(week,Number(day))});
+    });
+  }
+  const extras = state.extraActivities.filter(item=>fallsWithin(item.date ?? ''));
+  const runs = extras.filter(item=>/corrida/i.test(item.type)).map(item=>({date:item.date,minutes:item.minutes,notes:item.notes}));
+  for (const [key,record] of Object.entries(state.challenge10k?.logs ?? {})) {
+    const [index,kind] = key.split(':');
+    if (!/^\d+$/.test(index) || (!record.savedAt && !record.completed)) continue;
+    const offset = kind==='easy' ? 0 : kind==='long' ? 4 : state.challenge10k.moveToFriday?.[index] ? 2 : 3;
+    const date = weeklyDate('2026-11-18',Number(index)*7+offset);
+    if (!fallsWithin(date)) continue;
+    runs.push({date,minutes:Number(record.duration)||0,notes:['Desafio 10 km',record.distance ? record.distance+' km' : '',record.pace ? record.pace+' min/km' : ''].filter(Boolean).join(' · ')});
+    minutes += Number(record.duration)||0;
+  }
+  for (const [day,record] of training) {
+    if (!/corrida/i.test(record.activityType ?? '')) continue;
+    runs.push({date:weeklyDate(week,Number(day)),minutes:Number(record.duration)||0,notes:record.distance ? record.distance+' km' : record.notes});
+  }
+  runs.sort((a,b)=>a.date.localeCompare(b.date));
+  const metrics = state.healthTracking.filter(item=>fallsWithin(item.date ?? '') && /peso|cintura|abdom|sono|recupera/i.test(item.name ?? ''));
+  minutes += extras.reduce((total,item)=>total+(Number(item.minutes)||0),0);
+  return { training:training.length, extras:extras.length, minutes, series:[...series], loads, runs, metrics };
+}

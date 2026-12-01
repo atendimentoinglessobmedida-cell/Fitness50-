@@ -1,6 +1,7 @@
+import {exerciseHistory, shapeNutrition, targetRepetitions} from '../shape3d';
 import {productData} from '../productStorage';
 import {normalizeExercise} from '../productWeek';
-import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shift, week } from '../main';
+import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shapeForWorkout, shift, week } from '../main';
 import type { ExtraExercise, WeekRecord } from '../model';
 
 export function renderPlanning(){const next=shift(week,7),p=(data.proposals||{})[next];$('#content').innerHTML='<section class="panel"><h2>Calendário da semana</h2><div class="planning-grid">'+DAYS.map((d,i)=>'<button data-planning-day="'+i+'"><strong>'+d[0].slice(0,3)+'</strong><small>'+(plan()[i]||[]).length+' exercícios</small></button>').join('')+'</div></section>'+'<section class="panel"><h2>Planejamento semanal</h2><p>Semana '+week+' a '+shift(week,6)+'. Os registros ficam separados por semana.</p><button class="secondary" id="prev-week">← Anterior</button> <button class="secondary" id="next-week">Próxima →</button><p>Gere uma proposta conservadora com base nos treinos. Exercícios extras continuam no histórico, sem entrar automaticamente no plano.</p><button class="primary" id="propose-week">Preparar próxima semana</button>'+(p?'<div class="history"><b>Proposta para '+next+'</b><p>'+escapeHTML(p.message)+'</p><button class="primary" id="approve-week">Aprovar</button> <button class="secondary" id="reject-week">Descartar</button></div>':'')+'</section>';}
@@ -9,17 +10,17 @@ export function extraExerciseHTML(x:ExtraExercise = {}) {
  return '<article class="exercise extra-exercise"><label>Nome do exercício<input class="extra-name" placeholder="Ex.: panturrilha no leg press" value="'+escapeHTML(x.name || '')+'"></label><div class="fields"><label>Séries / repetições<input class="extra-reps" placeholder="Ex.: 3×12" value="'+escapeHTML(x.reps || '')+'"></label><label>Carga / ritmo<input class="extra-load" placeholder="Ex.: 40 kg" value="'+escapeHTML(x.load || '')+'"></label></div><label>Observações (opcional)<input class="extra-notes" placeholder="Ex.: realizado após a corrida" value="'+escapeHTML(x.notes || '')+'"></label><button type="button" class="secondary remove-extra">Remover exercício</button></article>';
 }
 
-export function splitSetsReps(value:unknown){
+export function splitSetsReps(value:unknown, shapePreset = false){
  const s=String(value??'').trim();
- const m=s.match(/^(\\d+)\\s*[×xX]\\s*(.+)$/);
+ const m=shapePreset ? s.match(/^(\d+)\s*[×xX]\s*(.+)$/) : s.match(/^(\\d+)\\s*[×xX]\\s*(.+)$/);
  return m?{sets:m[1],reps:m[2]}:{sets:'',reps:s};
 }
 
-export function perSetFields(i:number,record:WeekRecord,reps:string){
- const parsed=splitSetsReps(record['reps'+i]??reps);
+export function perSetFields(i:number,record:WeekRecord,reps:string,shapePreset: boolean){
+ const parsed=splitSetsReps(record['reps'+i]??reps,shapePreset);
  const count=Math.min(12,Math.max(0,Number(record['sets'+i]??parsed.sets)||0));
  const existing=record['individualSets'+i]||[];
- return '<details class="per-set-details"><summary>Registrar cada série separadamente (opcional)</summary><p class="footnote">Informe o realizado em cada série. As cargas planejadas acima não serão substituídas.</p><div class="per-set-rows" data-set-rows="'+i+'">'+Array.from({length:count},(_,j)=>'<div class="fields" style="margin:8px 0"><label>Série '+(j+1)+' · repetições<input data-set-reps="'+i+':'+j+'" value="'+escapeHTML(existing[j]?.reps??'')+'" placeholder="Ex.: 12"></label><label>Carga realizada<input data-set-load="'+i+':'+j+'" value="'+escapeHTML(existing[j]?.load??'')+'" placeholder="Ex.: 40 kg"></label></div>').join('')+'</div><p class="footnote">Se mudar o número de séries planejadas, salve e reabra o dia para atualizar estas linhas.</p></details>';
+ return '<details class="per-set-details"><summary>Registrar cada série separadamente (opcional)</summary><p class="footnote">Informe o realizado em cada série. As cargas planejadas acima não serão substituídas.</p><div class="per-set-rows" data-set-rows="'+i+'">'+Array.from({length:count},(_,j)=>'<div class="fields" style="margin:8px 0"><label>Série '+(j+1)+' · repetições<input data-set-reps="'+i+':'+j+'" value="'+escapeHTML(existing[j]?.reps??'')+'" placeholder="Ex.: 12"></label><label>Carga realizada<input data-set-load="'+i+':'+j+'" value="'+escapeHTML(existing[j]?.load??'')+'" placeholder="Ex.: 40 kg"></label><label>RIR (0–10)<input type="number" min="0" max="10" step="1" data-set-rir="'+i+':'+j+'" value="'+escapeHTML(existing[j]?.rir??'')+'"></label></div>').join('')+'</div><p class="footnote">Se mudar o número de séries planejadas, salve e reabra o dia para atualizar estas linhas.</p></details>';
 }
 
 export function isCardioExercise(name:string){
@@ -49,14 +50,15 @@ export function cardioFields(i:number,record:WeekRecord,reps:string,load:string)
 
 export function exerciseMetricFields(n:string,reps:string,load:string,i:number,record:WeekRecord){
  if(isCardioExercise(n))return cardioFields(i,record,reps,load);
- const parsed=splitSetsReps(reps);
- const saved=splitSetsReps(record['reps'+i]??reps);
+ const shapePreset=load.startsWith('Descanso de ');
+ const parsed=splitSetsReps(reps,shapePreset);
+ const saved=splitSetsReps(record['reps'+i]??reps,shapePreset);
  const sets=record['sets'+i]??saved.sets??parsed.sets;
  const only=cleanRepsOnly(record['repsOnly'+i]??saved.reps??parsed.reps);
  return '<div class="fields"><label>Séries<input type="number" min="1" max="30" inputmode="numeric" data-sets="'+i+'" value="'+escapeHTML(sets)+'" placeholder="3"></label>'+
  '<label>Repetições<input type="number" min="1" max="100" inputmode="numeric" data-reps="'+i+'" value="'+escapeHTML(only)+'" placeholder="12"></label>'+
- '<label>Carga<input inputmode="decimal" data-load="'+i+'" value="'+escapeHTML(record['load'+i]??load)+'" placeholder="Ex.: 40 kg"></label></div>'+
- perSetFields(i,record,reps);
+ '<label>Carga<input inputmode="decimal" data-load="'+i+'" value="'+escapeHTML(record['load'+i]??(load.startsWith('Descanso de ') ? '' : load))+'" placeholder="Ex.: 40 kg"></label></div>'+
+ perSetFields(i,record,reps,shapePreset);
 }
 
 function restBetweenSets(name: string, prescription: string, guidance: string) {
@@ -64,7 +66,7 @@ function restBetweenSets(name: string, prescription: string, guidance: string) {
   const specific = guidance.match(/descanso(?: de)?\s+(\d+(?:[–-]\d+)?\s*(?:s|min))\b/i)?.[1];
   const interval = specific ?? (/leg press|hip thrust|agachamento/i.test(name)
     ? '90–120 s' : /abdominal|prancha/i.test(name) ? '45–60 s' : '60–90 s');
-  const last=Number(interval.match(/\d+(?=\s*(?:s|min))/i)?.[0]??60);
+  const last=Number(interval.match(/\d+(?=\s*(?:s|min)\b)/i)?.[0]??60);
  const seconds=interval.includes('min')?last*60:last;
  return '<p class="footnote" data-rest-seconds="'+seconds+'">Descanso entre séries: ' + escapeHTML(interval) + '</p>';
 }
@@ -78,6 +80,8 @@ function seriesButton(name:string,index:number,prescription:string){
 }
 
 export function renderWeek() {
+  const shape = shapeForWorkout(week,day);
+  const guidance = shape ? shapeNutrition(shape) : undefined;
   const [name, defaultFocus] = DAYS[day];
   const specialFocus = ['','', 'Descanso · treino não realizado', 'Personal · musculação completa moderada', 'Pernas moderado + funcional 18h50', 'Superiores + core leve', 'Recuperação ativa · descanso se cansado'];
   const nextFocus = ['PUSH A · hipertrofia de peito e ombros','PULL A · costas e bíceps + corrida leve','Descanso','LEGS A · personal','PUSH + PULL B · hipertrofia; tiros opcionais','LEGS B + core · academia','Corrida confortável ou descanso'];
@@ -110,8 +114,8 @@ export function renderWeek() {
     '</div><section class="panel workout-heading"><div class="eyebrow">SEMANA DE '+escapeHTML(week)+'</div><p><button type="button" class="secondary" id="prev-week">← Semana anterior</button> <button type="button" class="secondary" id="next-week">Próxima semana →</button></p><div class="eyebrow">' + escapeHTML(shift(week,day)) + ' · ' +
     name.toUpperCase() +
     '</div><h2>' +
-    displayedFocus +
-    '</h2><p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="secondary" data-go="corrida" type="button">Registrar corrida com foto e vídeo</button><button class="primary" data-focus-start type="button">Iniciar modo treino</button><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
+    escapeHTML(shape?.title ?? displayedFocus) +
+    '</h2>'+(shape && guidance ? '<p>Shape 3D · '+escapeHTML(shape.location)+' · '+escapeHTML(shape.minutes)+'</p><p>'+escapeHTML(guidance.recovery)+'</p>' : '')+'<p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="secondary" data-go="corrida" type="button">Registrar corrida com foto e vídeo</button><button class="primary" data-focus-start type="button">Iniciar modo treino</button><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
     items.filter((_, i) => record['done' + i]).length +
     ' de ' +
     items.length +
@@ -125,7 +129,8 @@ export function renderWeek() {
           (record['done' + i] ? 'checked' : '') +
           '><span>' +
           escapeHTML(n) +
-          '</span></label>' + restBetweenSets(n, record['reps' + i] || reps, load) + seriesButton(n,i,reps) +
+          '</span></label>' + (shape ? '<p class="footnote">Meta: '+escapeHTML(reps)+'</p>'+
+            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : '') + restBetweenSets(n, record['reps' + i] || reps, load) + seriesButton(n,i,reps) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +

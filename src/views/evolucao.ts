@@ -1,5 +1,6 @@
+import {weeklySummary} from '../shape3d';
 import {savedLesson} from '../treadmill';
-import { $, DAYS, data, escapeHTML, monday, shift } from '../main';
+import { $, DAYS, data, escapeHTML, monday, shift, week } from '../main';
 import type { Activity, Challenge } from '../model';
 
 export function rewards50(){
@@ -57,4 +58,15 @@ export function renderProgress() {
     '"></label><label>Peso (kg)<input id="weight" type="number" step="0.1" value="' +
     escapeHTML(data.weight ?? 90) +
     '"></label><button class="primary" id="save-measures">Salvar medidas</button><p class="footnote">Referências iniciais: 92 cm de cintura e 90 kg. Seus dados ficam somente neste navegador. Exporte uma cópia regularmente.</p></section>';
+}
+
+export function shapeWeeklyReport() {
+  const summary = weeklySummary(data,week);
+  const rows = (items:string[], empty:string) => items.length ? '<ul>'+items.map(item=>'<li>'+escapeHTML(item)+'</li>').join('')+'</ul>' : '<p>'+empty+'</p>';
+  return '<details class="panel"><summary><strong>Relatório semanal · '+escapeHTML(week)+'</strong></summary>'+
+    '<p>'+summary.training+' treinos salvos · '+summary.extras+' atividades extras · '+summary.minutes+' min registrados</p>'+
+    '<h3>Séries efetivas por grupo</h3>'+rows(summary.series.map(([group,count])=>group+' · '+count+' séries com RIR 0–3'),'Sem séries com RIR registrado.')+
+    '<h3>Cargas realizadas</h3>'+rows(summary.loads.map(row=>row.date+' · '+row.name+' · '+row.load),'Sem cargas registradas na semana.')+
+    '<h3>Corridas e Desafio 10 km</h3>'+rows(summary.runs.map(run=>run.date+' · '+run.minutes+' min'+(run.notes?' · '+run.notes:'')),'Sem corridas registradas nesta semana.')+
+    '<h3>Medidas, sono e recuperação</h3>'+rows(summary.metrics.map(metric=>metric.date+' · '+metric.name+': '+metric.value+' '+metric.unit),'Sem indicadores registrados nesta semana.')+'</details>';
 }
