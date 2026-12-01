@@ -1,4 +1,4 @@
-import {shapeContext} from './shape3d';
+import {prioritizeLateral,shapeContext} from './shape3d';
 import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocus';
 import {preserveDailyBackup} from './backupStorage';
 import {renderProduct,canEditProductWeek,initProductCloud} from './productView';
@@ -162,7 +162,7 @@ function keepDraft() {
   }));
   const extraCount = document.querySelectorAll('#extra-list .extra-exercise').length;
   try {
-    localStorage.setItem(draftKey(),JSON.stringify({id:draftId(),fields,extraCount,shape:!!shapeForWorkout(week,day)}));
+    localStorage.setItem(draftKey(),JSON.stringify({id:draftId(),fields,extraCount,shape:!!shapeForWorkout(week,day),lateralFirst:shapeForWorkout(week,day)?.lateralFirst === true}));
     dirty=true;
   } catch(e) { console.warn(e); }
 }
@@ -983,9 +983,16 @@ export function shapeForWorkout(w:string, d:number) {
  const id = w+':'+d;
  try {
   const draft = JSON.parse(localStorage.getItem(DRAFT_KEY+':'+id) ?? localStorage.getItem(DRAFT_KEY) ?? 'null');
-  if (draft?.id === id && draft.shape !== true) return undefined;
+  if (draft?.id === id) {
+   if (draft.shape !== true) return undefined;
+   return draft.lateralFirst === true ? prioritizeLateral(shape) : shape;
+  }
  } catch { return undefined; }
- return shape;
+ const priorOrder = Object.values(data.productV2?.series ?? {}).some(set =>
+  set.week === w && set.day === d &&
+  ((set.name === 'Remada baixa' && set.exerciseId.endsWith(':2')) ||
+   (set.name === 'Elevação lateral' && set.exerciseId.endsWith(':3'))));
+ return priorOrder ? shape : prioritizeLateral(shape);
 }
 
 export const plan=()=>{

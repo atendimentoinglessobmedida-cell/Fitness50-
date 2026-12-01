@@ -1,5 +1,5 @@
 import {exerciseRest, formatRest} from '../exerciseRest';
-import {exerciseHistory, shapeNutrition, targetRepetitions} from '../shape3d';
+import {exerciseHistory, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
 import {productData} from '../productStorage';
 import {normalizeExercise} from '../productWeek';
 import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shapeForWorkout, shift, week } from '../main';
@@ -128,7 +128,7 @@ export function renderWeek() {
           (record['done' + i] ? 'checked' : '') +
           '><span>' +
           escapeHTML(n) +
-          '</span></label>' + (shape ? '<p class="footnote">Meta: '+escapeHTML(reps)+'</p>'+
+          '</span></label>' + (shape ? (shapeReferences.includes(n) ? '<p class="footnote"><strong>Referência Shape 3D</strong> · registre carga, repetições e RIR com o mesmo equipamento por quatro semanas.</p>' : '')+'<p class="footnote">Meta: '+escapeHTML(reps)+'</p>'+
             (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : '') + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'

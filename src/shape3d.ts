@@ -1,7 +1,7 @@
 import type { ExerciseRow, FitnessState } from './model';
 
 type Location = 'Academia' | 'Personal' | 'Casa' | 'Litoral';
-type Day = { title: string; location: Location; minutes: string; kind: 'strength' | 'run' | 'recovery'; rows: ExerciseRow[] };
+type Day = { lateralFirst?: boolean; title: string; location: Location; minutes: string; kind: 'strength' | 'run' | 'recovery'; rows: ExerciseRow[] };
 
 const strength = (title: string, location: Location, rows: ExerciseRow[], minutes = '45–60 min'): Day =>
   ({ title, location, rows, kind: 'strength', minutes });
@@ -25,6 +25,12 @@ const upper = strength('Superiores Shape 3D','Academia',[
   row('Supino inclinado','3×8–10',120),row('Puxada alta','3×8–12',120),row('Remada baixa','3×8–12',120),
   row('Elevação lateral','4×12–20',60),row('Face pull','3×12–15',60),row('Rosca Scott','3×10–12',60),row('Tríceps na polia','3×10–12',60),
 ]);
+export const shapeReferences = ['Elevação lateral','Puxada alta','Supino inclinado','Supino inclinado com halteres'];
+export function prioritizeLateral(day: Day): Day {
+  if (day !== upper) return day;
+  const [press,pulldown,lowRow,lateral,...accessories] = day.rows;
+  return {...day,lateralFirst:true,rows:[press,pulldown,lateral,lowRow,...accessories]};
+}
 const recovery = cardio('Recuperação ativa','Casa','25–35 min','Caminhada e mobilidade leves ou descanso.','recovery');
 const intervals = cardio('Corrida intervalada','Academia','29–39 min','10 min de aquecimento, 6–8 tiros de 40 s com 80–100 s de recuperação e 5–10 min leves. Use 14–15 km/h somente se já tolera essa velocidade com controle. Com fadiga, faça corrida leve ou caminhada.');
 const aerobic = cardio('Corrida aeróbica','Academia','30–40 min','Ritmo conversável. Troque por caminhada se a recuperação estiver ruim.');
