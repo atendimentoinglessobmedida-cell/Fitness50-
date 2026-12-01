@@ -1,3 +1,4 @@
+import {exerciseRest, formatRest} from '../exerciseRest';
 import {exerciseHistory, shapeNutrition, targetRepetitions} from '../shape3d';
 import {productData} from '../productStorage';
 import {normalizeExercise} from '../productWeek';
@@ -63,12 +64,10 @@ export function exerciseMetricFields(n:string,reps:string,load:string,i:number,r
 
 function restBetweenSets(name: string, prescription: string, guidance: string) {
   if (isCardioExercise(name) || !/^\s*\d+\s*[×x]/i.test(prescription)) return '';
-  const specific = guidance.match(/descanso(?: de)?\s+(\d+(?:[–-]\d+)?\s*(?:s|min))\b/i)?.[1];
-  const interval = specific ?? (/leg press|hip thrust|agachamento/i.test(name)
-    ? '90–120 s' : /abdominal|prancha/i.test(name) ? '45–60 s' : '60–90 s');
-  const last=Number(interval.match(/\d+(?=\s*(?:s|min)\b)/i)?.[0]??60);
- const seconds=interval.includes('min')?last*60:last;
- return '<p class="footnote" data-rest-seconds="'+seconds+'">Descanso entre séries: ' + escapeHTML(interval) + '</p>';
+  const seconds = exerciseRest(name,guidance);
+  const unilateral = /por (?:lado|perna|braço)|unilateral|búlgaro/i.test(name + ' ' + prescription);
+  return '<p class="footnote" data-rest-seconds="'+seconds+'">Descanso entre séries: <strong>'+formatRest(seconds)+'</strong>'+
+    (unilateral ? ' após completar os dois lados' : '')+'</p>';
 }
 
 function seriesButton(name:string,index:number,prescription:string){
@@ -130,7 +129,7 @@ export function renderWeek() {
           '><span>' +
           escapeHTML(n) +
           '</span></label>' + (shape ? '<p class="footnote">Meta: '+escapeHTML(reps)+'</p>'+
-            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : '') + restBetweenSets(n, record['reps' + i] || reps, load) + seriesButton(n,i,reps) +
+            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : '') + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +

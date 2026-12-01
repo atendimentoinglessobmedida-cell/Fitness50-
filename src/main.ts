@@ -1453,7 +1453,7 @@ document.addEventListener('click', async e => {
     if(checkbox&&number>=sets){checkbox.checked=true;keepDraft();}
     t.textContent='Registrar série concluída ('+number+' de '+sets+' salvas)';
     t.disabled=number>=sets;
-    startExerciseRest(card);
+    if (number < sets) startExerciseRest(card);
     notify(p.gamification&&isPersonalRecord(Object.values(p.series),entry)?'Série salva. Nova maior carga registrada para este exercício.':'Série '+number+' salva neste aparelho.');
     return;
   }
