@@ -16,7 +16,7 @@ test('só progride com séries completas e sensação confortável; carga e repe
 });
 test('recuperação e dor bloqueiam progressão; variação troca somente por equipamento e grupo iguais',()=>{
  const evidence={a:{completed:3,reps:12,load:20,feeling:'ok' as const}};
- const recovery=proposeWeek(plan(),evidence,catalog,4)[0][0];
+ const recovery=proposeWeek(plan(),evidence,catalog,4,true)[0][0];
  assert.deepEqual([recovery.sets,recovery.load],[2,20]);
  const pain=proposeWeek(plan(),{a:{...evidence.a,feeling:'dor'}},catalog,2)[0][0];
  assert.equal(pain.load,null);
@@ -57,4 +57,13 @@ test('recorde exige carga registrada que supere a referência anterior',()=>{
  assert.equal(isPersonalRecord([],set),false);
  assert.equal(isPersonalRecord([set],{...set,id:'2',load:21}),true);
  assert.equal(isPersonalRecord([set],{...set,id:'2',load:21,reps:null}),false);
+});
+
+test('recuperação requer justificativa e esforço alto impede aumentar carga', () => {
+ const comfortable={completed:3,reps:12,load:20,feeling:'ok' as const};
+ const unchanged=proposeWeek(plan(),{},catalog,4)[0][0];
+ assert.equal(unchanged.sets,3);
+ assert.equal(proposeWeek(plan(),{a:{...comfortable,declining:true}},catalog,2)[0][0].sets,2);
+ assert.equal(proposeWeek(plan(),{a:{...comfortable,rpe:9}},catalog,2)[0][0].load,20);
+ assert.equal(proposeWeek(plan(),{a:{...comfortable,rir:1}},catalog,2)[0][0].load,20);
 });
