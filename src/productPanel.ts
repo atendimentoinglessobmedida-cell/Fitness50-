@@ -125,6 +125,7 @@ export function productPanel(root:HTMLElement,app:Adapter) {
    draft[destination].push({...exercise,id:crypto.randomUUID(),sets:3,reps:12,load:null,original:[exercise.name,'3×12']});
   }
   if(action==='replace'){
+   event.stopPropagation();
    const day=draft[n], row=day?.[i];
    if(!row)return;
    const name=button.closest('article')?.querySelector<HTMLSelectElement>('[data-alternative]')?.value;
