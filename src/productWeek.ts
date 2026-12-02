@@ -1,3 +1,5 @@
+import {needsRecovery, supportsProgression, type EffortEvidence} from './fitnessEngine.ts';
+
 export interface CatalogExercise { name:string; muscle:string; equipment:string; video?:string }
 export interface PlannedExercise extends CatalogExercise {
  id:string; sets:number|null; reps:number|null; load:number|null; original:string[]; reason?:string;
@@ -11,9 +13,7 @@ export interface ProductData {
  version:1; plans:Record<string,WeekPlan>; planHistory?:Record<string,WeekPlan[]>; series:Record<string,DoneSet>; custom:CatalogExercise[];
  favorites:string[]; recent:string[]; gamification:boolean; restWeeks:string[]; workoutGoal?:number; volumeGoal?:number;
 }
-export interface Evidence {
- completed:number; reps:number; load:number; feeling?:'facil'|'ok'|'pesado'|'dor'; declining?:boolean;
-}
+export type Evidence = EffortEvidence;
 
 export function emptyProduct(): ProductData {
  return {version:1,plans:{},series:{},custom:[],favorites:[],recent:[],gamification:true,restWeeks:[]};
@@ -38,8 +38,8 @@ export function makeRow(name:string,original:string[],catalog:CatalogExercise[],
  return {...(known??{name,muscle:'Sem grupo',equipment:'Sem equipamento'}),name,id,original,
   sets:matches ? Number(matches[1]) : null,reps:matches ? Number(matches[2]) : null,load} satisfies PlannedExercise;
 }
-export function proposeWeek(plan:WeekPlan,evidence:Record<string,Evidence>,catalog:CatalogExercise[],number:number,scheduledRecovery=false):WeekPlan {
- const recovery=scheduledRecovery||number%4===0||Object.values(evidence).some(x=>x.declining);
+export function proposeWeek(plan:WeekPlan,evidence:Record<string,Evidence>,catalog:CatalogExercise[],_number:number,scheduledRecovery=false):WeekPlan {
+ const recovery=needsRecovery(Object.values(evidence), scheduledRecovery);
  let varied=0;
  const used=new Set(plan.flat().map(x=>normalizeExercise(x.name)));
  return plan.map(day=>day.map(exercise=>{
@@ -56,7 +56,7 @@ export function proposeWeek(plan:WeekPlan,evidence:Record<string,Evidence>,catal
    row.reason='Semana de recuperação: menos séries, sem aumento de carga.';
    return row;
   }
-  const comfortable=result?.completed===row.sets&&result.reps>=row.reps&&(result.feeling==='facil'||result.feeling==='ok');
+  const comfortable=supportsProgression(result, row.sets, row.reps);
   if(comfortable&&result){
    if(result.load>0&&row.load!==null&&row.load===result.load){
     const next=Math.floor(result.load*1.04*100+1e-8)/100;
