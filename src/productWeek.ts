@@ -6,6 +6,7 @@ export interface PlannedExercise extends CatalogExercise {
 }
 export type WeekPlan = PlannedExercise[][];
 export interface DoneSet {
+ rpe?:number; rir?:number;
  id:string; week:string; day:number; exerciseId:string; name:string; reps:number|null; load:number|null;
  number:number; at:string;
 }

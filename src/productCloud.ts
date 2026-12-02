@@ -1,3 +1,4 @@
+import {validEffort} from './effortInput.ts';
 /// <reference types="vite/client" />
 import {collectHistory} from './historySync.ts';
 import {syncHistory,type HistoryAdapter} from './historyTransport.ts';
@@ -21,6 +22,7 @@ export function validEvent(event:CloudEvent) {
   const s=event.payload;
   return s.id===event.key&&typeof s.name==='string'&&typeof s.exerciseId==='string'&&s.exerciseId.length>0&&typeof s.week==='string'&&validDate(s.week)&&typeof s.at==='string'&&
    Number.isInteger(s.day)&&s.day>=0&&s.day<7&&Number.isInteger(s.number)&&s.number>=1&&
+   (s.rpe===undefined||validEffort(s.rpe))&&(s.rir===undefined||validEffort(s.rir))&&
    (s.load===null||(Number.isFinite(s.load)&&s.load>=0))&&(s.reps===null||(Number.isFinite(s.reps)&&s.reps>=0));
  }
  return event.kind==='plan'&&validDate(event.key)&&Array.isArray(event.payload)&&event.payload.length===7&&event.payload.every(day=>
