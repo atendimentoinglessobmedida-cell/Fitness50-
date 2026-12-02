@@ -126,3 +126,22 @@ export function isPersonalRecord(series:DoneSet[],entry:DoneSet) {
   set.load!==null&&set.reps!==null&&set.reps>0);
  return comparable.length>0&&entry.load>Math.max(...comparable.map(set=>set.load!));
 }
+
+
+export function historyByExercise(sets: DoneSet[]) {
+ const groups = new Map<string, DoneSet[]>();
+ for (const set of sets) {
+  const key = normalizeExercise(set.name);
+  const group = groups.get(key) ?? [];
+  group.push(set);
+  groups.set(key, group);
+ }
+ return [...groups.values()].map(group => group.sort((a,b) => b.at.localeCompare(a.at)));
+}
+
+export function draftAlternatives(exercise: PlannedExercise, day: PlannedExercise[], catalog: CatalogExercise[], equipment: string) {
+ const names = new Set(day.map(row => normalizeExercise(row.name)));
+ if (!equipment || exercise.muscle === 'Sem grupo' || !exercise.sets || !exercise.reps) return [];
+ return catalog.filter(item => item.muscle === exercise.muscle && item.equipment === equipment &&
+  !names.has(normalizeExercise(item.name)) && !/corrida|hiit|salto|pliometria/i.test(item.name));
+}

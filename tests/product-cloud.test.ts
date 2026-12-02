@@ -26,3 +26,12 @@ test('plano remoto é guardado como conflito para dia já histórico',()=>{
  assert.deepEqual(result.plans,{});
  assert.deepEqual(result.cloudConflicts,[plan]);
 });
+
+test('mantém RPE e RIR de dois aparelhos e preserva conflitos de esforço', () => {
+ const recorded = {...one,rpe:8,rir:2};
+ const second = {...one,id:'b',number:2,rpe:9,rir:1};
+ const changed = event({...recorded,rpe:7});
+ const merged = mergeCloudRecords({...emptyProduct(),series:{a:recorded}},[event(second),changed],()=>true);
+ assert.deepEqual(merged.series,{a:recorded,b:second});
+ assert.deepEqual(merged.cloudConflicts,[changed]);
+});
