@@ -1,3 +1,4 @@
+import {summarizeEffort} from './effortInput';
 import {historyAdapter} from './historyAdapter';
 import {createProductCloud} from './productCloud';
 import {iso} from './main';
@@ -38,7 +39,7 @@ export function renderProduct(root:HTMLElement,close:()=>void) {
     const record=data.weeks[date]?.[item.day];
     const notes=record?.notes??'';
     const feeling=/\b(dor|inchaço)\b/i.test(notes)?'dor':record?.effort && record.effort<=6?'ok':'pesado';
-    const current={completed:sets.length,reps:Math.min(...sets.map(s=>s.reps!)),load:item.load,feeling} as Evidence;
+    const current={completed:sets.length,reps:Math.min(...sets.map(s=>s.reps!)),load:item.load,feeling,...summarizeEffort(sets)} as Evidence;
     const previous=evidence[item.exerciseId];
     if(previous?.feeling==='dor')continue;
     evidence[item.exerciseId]=previous&&current.feeling!=='dor'?{...current,feeling:'pesado'}:current;

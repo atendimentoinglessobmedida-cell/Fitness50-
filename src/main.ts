@@ -1,3 +1,4 @@
+import {readSetEffort} from './effortInput';
 import {prioritizeLateral,shapeContext} from './shape3d';
 import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocus';
 import {preserveDailyBackup} from './backupStorage';
@@ -1454,8 +1455,11 @@ document.addEventListener('click', async e => {
       card.querySelector<HTMLInputElement>('[data-load]')?.value;
     const load=numberInput(loadRaw?.replace(/\s*kg$/i,''));
     const id=prefix+number;
-    const entry={id,week,day,exerciseId,name:row[0],number,reps,load,at:new Date().toISOString()};
+    const effort=readSetEffort(card);
+    if(!effort)return;
+    const entry={id,week,day,exerciseId,name:row[0],number,reps,load,...effort,at:new Date().toISOString()};
     if(!commitProduct({...p,series:{...p.series,[id]:entry}}))return;
+    card.querySelectorAll<HTMLInputElement>('[data-rpe], [data-rir]').forEach(input=>{input.value='';});
     const checkbox=card.querySelector<HTMLInputElement>('[data-done]');
     if(checkbox&&number>=sets){checkbox.checked=true;keepDraft();}
     t.textContent='Registrar série concluída ('+number+' de '+sets+' salvas)';

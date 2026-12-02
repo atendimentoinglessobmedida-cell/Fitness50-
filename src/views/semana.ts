@@ -1,3 +1,4 @@
+import {effortFields} from '../effortInput';
 import {exerciseRest, formatRest} from '../exerciseRest';
 import {exerciseHistory, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
 import {productData} from '../productStorage';
@@ -75,7 +76,7 @@ function seriesButton(name:string,index:number,prescription:string){
  const p=productData();
  const id=p.plans[week]?.[day]?.[index]?.id??normalizeExercise(name)+':'+index;
  const count=Object.values(p.series).filter(set=>set.week===week&&set.day===day&&set.exerciseId===id).length;
- return '<button class="secondary" data-product-set="'+index+'" type="button">Registrar série concluída'+(count?' ('+count+' salvas)':'')+'</button>';
+ return effortFields+'<button class="secondary" data-product-set="'+index+'" type="button">Registrar série concluída'+(count?' ('+count+' salvas)':'')+'</button>';
 }
 
 export function renderWeek() {
