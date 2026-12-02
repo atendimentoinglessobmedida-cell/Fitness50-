@@ -55,7 +55,7 @@ export function recoveryKeys(storage: Storage, key: string) {
   const prefix = key + '-pre-import-';
   return Array.from({length:storage.length}, (_,index)=>storage.key(index))
     .filter((item): item is string => item !== null && item.startsWith(prefix))
-    .sort().reverse();
+    .sort((left, right) => right.localeCompare(left, "en", { numeric: true }));
 }
 
 export function archiveAndRestore(storage: Storage, key: string, contents: string, stamp = new Date().toISOString()) {

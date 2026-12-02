@@ -43,6 +43,17 @@ test('importação conserva chave legada e cópias timestampadas mesmo no mesmo 
   assert.equal(storage.getItem(key+'-pre-import'),'legado');
   assert.deepEqual(recoveryKeys(storage,key).map(k=>JSON.parse(storage.getItem(k)!).weeks['2026-11-23'][0].load0),['34 kg','33 kg']);
 });
+test('ordena cópias do mesmo instante pelo número da importação', () => {
+  const storage = memory();
+  const stamp = '2026-11-28T12:00:00.000Z';
+  storage.setItem(key, JSON.stringify(state('0 kg')));
+  for (let i = 1; i <= 12; i++) {
+    archiveAndRestore(storage, key, serializeBackup(state(i + ' kg')), stamp);
+  }
+  assert.deepEqual(recoveryKeys(storage, key).slice(0, 3).map(copy =>
+    JSON.parse(storage.getItem(copy)!).weeks['2026-11-23'][0].load0
+  ), ['11 kg', '10 kg', '9 kg']);
+});
 test('falha ao arquivar mantém os dados ativos', () => {
   const storage = memory(1);
   const original = JSON.stringify(state('33 kg'));
