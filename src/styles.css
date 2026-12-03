@@ -293,3 +293,29 @@ dialog form { display:flex; flex-wrap:wrap; gap:8px; }
 .focused-workout > :not([data-focus-nav]):not(#exercise-list) { display:none; }
 #content [hidden][data-focus-nav], #content [hidden][data-focus-skip], .workout-exercise[hidden] { display:none; }
 #product-local progress { display:block; width:100%; margin-bottom:8px; }
+
+/* Início: hierarquia de treino e métricas com a paleta Fitness 50. */
+.beta-hero {
+  background: radial-gradient(ellipse at 100% 0%, #214d59 0%, #132437 67%);
+  border: 1px solid #2c5764;
+  box-shadow: 0 18px 38px #13243735;
+}
+.beta-hero-stats span {
+  min-width: 0;
+  padding: clamp(.5rem, 2.4vw, .9rem);
+  border: 1px solid #bdd9dd55;
+  border-radius: .9rem;
+  background: #d5f4ee12;
+}
+.beta-hero-stats b { font-variant-numeric: tabular-nums; line-height: 1.15; }
+.beta-hero-stats small { line-height: 1.3; overflow-wrap: anywhere; }
+.beta-hero .beta-start { min-height: 48px; box-shadow: inset 0 -2px #102e2735; }
+.beta-quick button {
+  border-color: #d3e2e5;
+  padding: clamp(.75rem, 3vw, 1.2rem);
+}
+.beta-hero button:focus-visible { outline: 3px solid #d6fef0; outline-offset: 3px; }
+.beta-quick button:focus-visible { outline: 3px solid #167d62; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .beta-hero *, .beta-quick * { animation: none; transition: none; }
+}
