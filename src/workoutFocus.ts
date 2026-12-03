@@ -1,3 +1,4 @@
+import {ArrowRight, createElement, TimerOff, X} from 'lucide';
 let active=false;
 let index=0;
 let deadline=0;
@@ -14,6 +15,9 @@ export function bindWorkoutFocus() {
  const next=nav.querySelector<HTMLButtonElement>('[data-focus-next]')!;
  const leave=nav.querySelector<HTMLButtonElement>('[data-focus-exit]')!;
  const skip=nav.querySelector<HTMLButtonElement>('[data-focus-skip]')!;
+ next.prepend(createElement(ArrowRight, {'aria-hidden':'true'}));
+ leave.prepend(createElement(X, {'aria-hidden':'true'}));
+ skip.prepend(createElement(TimerOff, {'aria-hidden':'true'}));
  if(timer!==undefined)clearInterval(timer);
  const updateClock=()=>{
   const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
