@@ -339,3 +339,7 @@ header .brand #beta-back { grid-column: 2; grid-row: 1 / span 2; min-height: 44p
 .focused-workout .workout-exercise :is(button, input:not([type=checkbox])),
 .workout-history summary { min-height:44px; }
 .workout-history summary { padding-block:10px; cursor:pointer; }
+
+.beta-quick strong,.beta-hero .beta-start,[data-focus-nav] button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem}
+.beta-quick svg,.beta-hero svg,[data-focus-nav] svg{width:1.15em;height:1.15em;stroke-width:2;flex:none}
+#content [data-focus-nav] [hidden]{display:none}
