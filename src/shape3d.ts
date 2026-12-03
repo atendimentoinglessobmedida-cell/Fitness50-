@@ -87,8 +87,8 @@ export function targetRepetitions(prescription: string) {
 const clean = (name: string) => name.trim().toLocaleLowerCase('pt-BR');
 const kilos = (load: string) => /^(\d+(?:[.,]\d+)?)\s*kg$/i.test(load.trim()) ? Number(load.trim().replace(',','.').replace(/\s*kg$/i,'')) : null;
 
-export function exerciseHistory(state: FitnessState, name: string, date: string, targetReps: number, targetSets: number) {
-  const sessions = Object.entries(state.weeks).flatMap(([week, days]) => Object.entries(days).flatMap(([day, record]) => {
+export function previousExerciseSessions(state: FitnessState, name: string, date: string) {
+  return Object.entries(state.weeks).flatMap(([week, days]) => Object.entries(days).flatMap(([day, record]) => {
     const when = weeklyDate(week,Number(day));
     if (!record.savedAt || when >= date) return [];
     const index = state.weekPlans[week]?.[Number(day)]?.findIndex(row => clean(row[0]) === clean(name)) ?? -1;
@@ -97,6 +97,10 @@ export function exerciseHistory(state: FitnessState, name: string, date: string,
     const load = sets?.filter(set=>set.load).at(-1)?.load || String(record['load'+index] ?? '');
     return [{when,sets,load}];
   })).sort((a,b)=>b.when.localeCompare(a.when));
+}
+
+export function exerciseHistory(state: FitnessState, name: string, date: string, targetReps: number, targetSets: number) {
+  const sessions = previousExerciseSessions(state, name, date);
   const last = sessions[0];
   if (!last?.load) return 'Calibrar · sem carga anterior compatível';
   const recent = sessions.slice(0,2);

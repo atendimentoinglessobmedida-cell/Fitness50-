@@ -1,6 +1,6 @@
 import {effortFields} from '../effortInput';
 import {exerciseRest, formatRest} from '../exerciseRest';
-import {exerciseHistory, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
+import {exerciseHistory, previousExerciseSessions, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
 import {productData} from '../productStorage';
 import {normalizeExercise} from '../productWeek';
 import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shapeForWorkout, shift, week } from '../main';
@@ -71,6 +71,15 @@ function restBetweenSets(name: string, prescription: string, guidance: string) {
     (unilateral ? ' após completar os dois lados' : '')+'</p>';
 }
 
+function historyPanel(name: string) {
+ const sessions = previousExerciseSessions(data, name, shift(week, day));
+ if (!sessions.length) return '';
+ return '<p class="footnote"><strong>Última carga registrada:</strong> '+escapeHTML(sessions[0].load || '—')+'</p>'+
+   '<details class="workout-history"><summary>Histórico do exercício</summary><ul>'+
+   sessions.map(session=>'<li>'+escapeHTML(session.when)+' · '+escapeHTML(session.load || 'sem carga registrada')+
+     (session.sets?.length?' · '+session.sets.length+' séries':'')+'</li>').join('')+'</ul></details>';
+}
+
 function seriesButton(name:string,index:number,prescription:string){
  if(isCardioExercise(name)||!/^\s*\d+\s*[×x]/i.test(prescription))return '';
  const p=productData();
@@ -134,7 +143,7 @@ export function renderWeek() {
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +
-          '<details class="workout-expand"><summary>Editar séries, carga e vídeos</summary>' + exerciseMetricFields(n,reps,load,i,record) + '<details><summary>▶ Demonstração e técnica</summary><p>Veja a execução e compare equipamento, postura e amplitude antes de treinar.</p><a target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercises">Biblioteca MuscleWiki com vídeos ↗</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(n+' execução correta exercício')+'">Buscar vídeo deste exercício ↗</a><p><small>Referências externas; confirme que o movimento corresponde ao aparelho utilizado.</small></p></details><div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' +
+          historyPanel(n) + '<details class="workout-expand"><summary>Editar séries, carga e vídeos</summary>' + exerciseMetricFields(n,reps,load,i,record) + '<details><summary>▶ Demonstração e técnica</summary><p>Veja a execução e compare equipamento, postura e amplitude antes de treinar.</p><a target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercises">Biblioteca MuscleWiki com vídeos ↗</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(n+' execução correta exercício')+'">Buscar vídeo deste exercício ↗</a><p><small>Referências externas; confirme que o movimento corresponde ao aparelho utilizado.</small></p></details><div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' +
           encodeURIComponent(n + ' exercício academia') +
           '">Imagens ↗</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' +
           encodeURIComponent(n + ' execução exercício') +

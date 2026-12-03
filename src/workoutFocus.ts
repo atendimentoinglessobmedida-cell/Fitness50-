@@ -25,7 +25,10 @@ export function bindWorkoutFocus() {
   root.classList.toggle('focused-workout',active);
   nav.hidden=!active;
   document.body.classList.toggle('has-focused-workout',active);
-  cards.forEach((card,i)=>{card.hidden=active&&i!==index;});
+  cards.forEach((card,i)=>{
+   card.hidden=active&&i!==index;
+   if(active&&i===index)card.querySelector<HTMLDetailsElement>('.workout-expand')?.setAttribute('open','');
+  });
   if(active){
    label.textContent='Exercício '+(index+1)+' de '+cards.length;
    next.disabled=index===cards.length-1;
