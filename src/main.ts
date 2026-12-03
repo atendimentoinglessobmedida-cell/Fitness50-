@@ -18,6 +18,7 @@ import { renderNutrition } from './views/alimentacao';
 import { renderHealth, renderHealthTracking } from './views/saude';
 import { renderAgenda, renderIdeas } from './views/agenda';
 import type {FitnessState,WeekRecord,WorkoutPlan} from './model';
+import '@fontsource/barlow-condensed/latin-800.css';
 import './styles.css';
 import { downloadBackup, restoreBackup, serializeBackup } from './backup';
 
