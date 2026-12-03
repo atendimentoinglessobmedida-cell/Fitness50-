@@ -1,0 +1,39 @@
+:root{--sport-ink:#111c22;--sport-field:#e7eeeb;--sport-paper:#f7faf8;--sport-accent:#caff55;--sport-dark:#111d24}
+body{background:var(--sport-field);color:var(--sport-ink)}
+body header{background:var(--sport-dark);color:#f7faf8;border-color:#223941}
+header .brand h1{color:#f7faf8;font-size:clamp(24px,6vw,36px);font-weight:900;text-transform:uppercase;font-style:italic}
+header .brand p{color:#c9d9d2}
+.beta-title{font-size:clamp(32px,7vw,62px);font-weight:900;letter-spacing:-.07em;line-height:1.03}
+.beta-title em{color:#245844}
+.beta-hero{background:repeating-linear-gradient(126deg,transparent 0 28px,#93af9c13 28px 30px),linear-gradient(138deg,#111c26 20%,#22443a);border:1px solid #182e35;border-radius:22px;color:#fcfff8;padding:clamp(16px,5vw,36px);box-shadow:0 12px 26px #102a272a}
+.beta-hero .beta-eyebrow{color:#d0ff73;font-weight:850;letter-spacing:.08em}
+.beta-hero h2{font-size:clamp(25px,6vw,46px);line-height:1.1;letter-spacing:-.035em;color:#fff}
+.beta-hero-stats span{border-color:#b6dabe55;background:#11241eb0}
+.beta-hero-stats b{color:#d0ff73}
+.beta-hero-stats small{color:#f2f9ed}
+.beta-hero .beta-start,.beta-hero .beta-start:hover{color:#15200d;background:var(--sport-accent);min-height:52px;box-shadow:none;border:0;font-weight:900}
+.beta-quick button,.beta-add{background:var(--sport-paper);color:var(--sport-ink);border:1px solid #a8c0b5;min-height:48px}
+.beta-quick small{color:#365447}
+#tabs{background:var(--sport-dark);border-color:#223941}
+#tabs button{min-height:48px;color:#e9f5ee}
+#tabs button.active,#tabs button[aria-current=page]{color:#172304;background:var(--sport-accent)}
+#content.focused-workout{background:var(--sport-field);color:var(--sport-ink)}
+.focused-workout [data-focus-nav]{background:var(--sport-dark);color:#fff;border-color:#223941;border-radius:18px;margin:0 auto 12px;max-width:850px}
+.focused-workout [data-focus-nav] button{min-height:48px;background:#f7faf8;color:#122522;border:1px solid #b8d0c4}
+.focused-workout [data-focus-next]{background:var(--sport-accent)!important}
+.focused-workout [data-focus-timer]{font-size:clamp(24px,7vw,40px);font-weight:850;font-variant-numeric:tabular-nums;color:var(--sport-accent)}
+.focused-workout #exercise-list{max-width:850px;margin:auto}
+.workout-exercise{background:var(--sport-paper);border-radius:18px;border:1px solid #aac2b6;box-shadow:0 8px 20px #1c3d3120}
+.workout-exercise .exercise-step{color:#295642;font-weight:800}
+.workout-exercise .exercise-title span{font-size:clamp(20px,5vw,32px);font-weight:850;line-height:1.14}
+.workout-exercise summary{min-height:48px;padding-block:10px;color:#174433;font-weight:750}
+:where(.beta-hero,.focused-workout) :is(button,summary):focus-visible{outline:3px solid #17754e;outline-offset:3px}
+.beta-hero :is(button,summary):focus-visible,.focused-workout [data-focus-nav] button:focus-visible{outline-color:#e3ffa1}
+@media(prefers-reduced-motion:reduce){.beta-hero *, .focused-workout *{transition:none!important;animation:none!important}}
+
+header .brand h1,.beta-title,.beta-hero h2,.workout-exercise .exercise-title span{font-family:'Barlow Condensed',system-ui,sans-serif}
+#tabs button.selected{color:#172304;background:var(--sport-accent)}
+.beta-quick strong,.beta-hero .beta-start{display:inline-flex;align-items:center;justify-content:center;gap:.45rem}
+.beta-quick svg,.beta-hero svg{width:1.15em;height:1.15em;flex:none}
+.workout-history-chart{position:relative;height:170px;margin:8px 0;max-width:100%}
+.workout-history-chart[hidden]{display:none}

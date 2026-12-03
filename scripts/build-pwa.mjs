@@ -12,7 +12,7 @@ async function walk(directory) {
   return paths.flat();
 }
 
-const paths = (await walk(root)).filter(path => /\.(html|css|js|png|json)$/.test(path) && !/[\/](?:sw\.js|version\.json)$/.test(path)).sort();
+const paths = (await walk(root)).filter(path => /\.(html|css|js|png|json|woff2?)$/.test(path) && !/[\/](?:sw\.js|version\.json)$/.test(path)).sort();
 const hash = createHash('sha256');
 for (const path of paths) hash.update(path).update(await readFile(path));
 const cache = 'fitness50-shell-' + hash.digest('hex').slice(0,16);

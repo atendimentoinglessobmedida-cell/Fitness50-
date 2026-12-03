@@ -1,6 +1,7 @@
+import {bindExerciseLoadCharts} from '../exerciseLoadChart';
 import {effortFields} from '../effortInput';
 import {exerciseRest, formatRest} from '../exerciseRest';
-import {exerciseHistory, previousExerciseSessions, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
+import {exerciseHistory, kilos, previousExerciseSessions, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
 import {productData} from '../productStorage';
 import {normalizeExercise} from '../productWeek';
 import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shapeForWorkout, shift, week } from '../main';
@@ -74,8 +75,15 @@ function restBetweenSets(name: string, prescription: string, guidance: string) {
 function historyPanel(name: string) {
  const sessions = previousExerciseSessions(data, name, shift(week, day));
  if (!sessions.length) return '';
+ const points = sessions.flatMap(({when, load}) => {
+   const kg = kilos(load);
+   return kg !== null && Number.isFinite(kg) ? [{date:when, kg}] : [];
+ }).slice(0, 12).reverse();
+ const chart = points.length > 1
+   ? '<div class="workout-history-chart" hidden><canvas aria-hidden="true" data-load-chart="'+escapeHTML(JSON.stringify(points))+'"></canvas></div>'
+   : '';
  return '<p class="footnote"><strong>Última carga registrada:</strong> '+escapeHTML(sessions[0].load || '—')+'</p>'+
-   '<details class="workout-history"><summary>Histórico do exercício</summary><ul>'+
+   '<details class="workout-history"><summary>Histórico do exercício</summary>'+chart+'<ul>'+
    sessions.map(session=>'<li>'+escapeHTML(session.when)+' · '+escapeHTML(session.load || 'sem carga registrada')+
      (session.sets?.length?' · '+session.sets.length+' séries':'')+'</li>').join('')+'</ul></details>';
 }
@@ -159,6 +167,7 @@ export function renderWeek() {
     '" placeholder="Ex.: 60"></label><label>Observações<textarea id="notes" placeholder="Como se sentiu?">' +
     escapeHTML(record.notes || '') +
     '</textarea></label><div class="fields"><label>Modalidade realizada<select id="activity-type"><option>Musculação</option><option>Corrida</option><option>Funcional</option><option>Caminhada</option><option>Misto</option><option>Descanso</option></select></label><label>Distância (km, se houver)<input id="distance" type="number" min="0" step="0.01" value="' + escapeHTML(record.distance ?? '') + '" placeholder="Ex.: 5.29"></label></div><div class="workout-save"><button class="primary" id="save-workout" type="button">✓ Finalizar e salvar treino</button><div id="saved" role="status">' + (record.savedAt ? 'Treino de ' + escapeHTML(shift(week,day).split('-').reverse().join('/')) + ' salvo neste aparelho ✓' : '') + '</div></div></section>';
+  bindExerciseLoadCharts($('#content'));
   $<HTMLSelectElement>('#activity-type').value = record.activityType || 'Musculação';
   if (day === 5)
     $('#content').insertAdjacentHTML(

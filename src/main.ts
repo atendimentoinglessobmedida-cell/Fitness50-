@@ -18,7 +18,11 @@ import { renderNutrition } from './views/alimentacao';
 import { renderHealth, renderHealthTracking } from './views/saude';
 import { renderAgenda, renderIdeas } from './views/agenda';
 import type {FitnessState,WeekRecord,WorkoutPlan} from './model';
+import '@fontsource/barlow-condensed/latin-800.css';
+import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './styles.css';
+import './sport.css';
+import {clearExerciseLoadCharts} from './exerciseLoadChart';
 import { downloadBackup, restoreBackup, serializeBackup } from './backup';
 
 export const DAYS: [string,string,WorkoutPlan[number]][] = [
@@ -1099,7 +1103,9 @@ data.challenge10k ||= {logs:{},moveToFriday:{}};
 export let challenge10Week=0;
 export const challenge10Date=(w:number,offset:number)=>shift(CHALLENGE10_START,w*7+offset);
 
-export function render() {  if(tab!=='semana')stopWorkoutFocus();
+export function render() {
+  clearExerciseLoadCharts();
+  if(tab!=='semana')stopWorkoutFocus();
   $('#beta-back').hidden=tab==='inicio';
   $('#beta-back').textContent=tab==='semana'?'← Início':'← Voltar';
  $('#tabs').innerHTML = ['inicio','semana','evolução','saúde','mais']

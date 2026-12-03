@@ -85,7 +85,7 @@ export function targetRepetitions(prescription: string) {
   return /\bs\b/.test(prescription) ? 0 : Number(match?.[2] ?? match?.[1] ?? 0);
 }
 const clean = (name: string) => name.trim().toLocaleLowerCase('pt-BR');
-const kilos = (load: string) => /^(\d+(?:[.,]\d+)?)\s*kg$/i.test(load.trim()) ? Number(load.trim().replace(',','.').replace(/\s*kg$/i,'')) : null;
+export const kilos = (load: string) => /^(\d+(?:[.,]\d+)?)\s*kg$/i.test(load.trim()) ? Number(load.trim().replace(',','.').replace(/\s*kg$/i,'')) : null;
 
 export function previousExerciseSessions(state: FitnessState, name: string, date: string) {
   return Object.entries(state.weeks).flatMap(([week, days]) => Object.entries(days).flatMap(([day, record]) => {
