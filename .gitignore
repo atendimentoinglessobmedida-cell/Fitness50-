@@ -10,3 +10,6 @@ coverage/
 backups/
 exports/
 *.json.bak
+
+/test-results/
+/playwright-report/
