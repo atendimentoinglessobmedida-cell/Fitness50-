@@ -319,3 +319,17 @@ dialog form { display:flex; flex-wrap:wrap; gap:8px; }
 @media (prefers-reduced-motion: reduce) {
   .beta-hero *, .beta-quick * { animation: none; transition: none; }
 }
+
+header .brand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 3px;
+}
+header .brand h1 { grid-column: 1; font-size: clamp(22px, 5vw, 30px); letter-spacing: -.035em; }
+header .brand p { grid-column: 1; margin: 0 0 0 50px; line-height: 1.4; }
+header .brand #beta-back { grid-column: 2; grid-row: 1 / span 2; min-height: 44px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .beta-hero .beta-start { transition: background-color .18s ease, transform .18s ease; }
+  .beta-hero .beta-start:hover { background: #8be4c1; transform: translateY(-2px); }
+}
