@@ -48,6 +48,8 @@ export function serializeBackup(data: Record<string,unknown>) {
   return JSON.stringify({...data,schemaVersion:1}, null, 2);
 }
 
+export const MAX_RECOVERY_COPIES = 10;
+
 export function recoveryKeys(storage: Storage, key: string) {
   const prefix = key + '-pre-import-';
   return Array.from({length:storage.length}, (_,index)=>storage.key(index))
@@ -67,4 +69,7 @@ export function archiveAndRestore(storage: Storage, key: string, contents: strin
     if (storage.getItem(archive)!==current) throw new Error('Não foi possível preservar os dados existentes.');
   }
   storage.setItem(key,restored);
+  for (const old of recoveryKeys(storage,key).slice(MAX_RECOVERY_COPIES)) {
+    try { storage.removeItem(old); } catch { /* limpeza opcional */ }
+  }
 }

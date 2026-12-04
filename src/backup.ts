@@ -8,7 +8,7 @@ export function backupControls(storageKey: string) {
   let copies: string[] = [];
   try {
     legacy = localStorage.getItem(storageKey + '-pre-import') !== null;
-    copies = recoveryKeys(localStorage,storageKey).slice(0,3);
+    copies = recoveryKeys(localStorage,storageKey);
   } catch {
     return '<p role="status">O armazenamento local está indisponível neste navegador.</p>';
   }
