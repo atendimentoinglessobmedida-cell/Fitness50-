@@ -1137,9 +1137,9 @@ export const plan=()=>{
   const replacements=[['Face pull na polia','3×12','carga confortável; editável'],['Ponte de glúteos','3×12','peso corporal; execução controlada']];
   const missing=replacements.filter(x=>!rows.some(y=>y[0].toLowerCase().startsWith(x[0].toLowerCase())));
   if(abs>=0)rows.splice(abs,1,...missing);else rows.push(...missing);
-  const guided=rows.findIndex(x=>x[0]==='Corrida guiada IBX Running');
+  const guided=rows.findIndex(x=>/Corrida guiada (IBX Running|WeFlow)/.test(x[0]));
   const run=guided>=0?guided:rows.findIndex(x=>/corrida/i.test(x[0]));
-  const video=['Corrida guiada IBX Running','30 min','https://www.youtube.com/watch?v=9TxO3D0169Q'];
+  const video=['Corrida guiada WeFlow · progressiva','30 min','https://www.youtube.com/watch?v=zIVrNhv6sL8'];
   if(run>=0)rows.splice(run,1,video);else rows.push(video);
  }
  return p.map((rows,index)=>shapeForWorkout(week,index)?.rows ?? rows);
@@ -1147,11 +1147,11 @@ export const plan=()=>{
 export const record=(i:number):WeekRecord=>(data.weeks[week]||{})[i]||{};
 
 export const VIDEO_GUIDES = [
- ['Corrida','Técnica e postura de corrida','https://www.youtube.com/results?search_query=educativos+tecnica+de+corrida+postura+brasil','Busca de videoaulas: postura, braços e passada'],
- ['Corrida','Aquecimento antes de correr','https://www.youtube.com/results?search_query=aquecimento+dinamico+antes+de+correr+educativos','Busca de demonstrações de aquecimento dinâmico'],
- ['Corrida','Fartlek: forte e leve','https://www.youtube.com/results?search_query=treino+fartlek+corrida+como+fazer','Apoio para a sexta-feira da semana 1'],
- ['Corrida','Intervalados de 200 m','https://www.youtube.com/results?search_query=treino+intervalado+200+metros+corrida','Apoio para a sexta-feira da semana 2'],
- ['Corrida','Intervalados de 500 m','https://www.youtube.com/results?search_query=treino+intervalado+500+metros+corrida','Apoio para a sexta-feira da semana 3'],
+ ['Corrida','WeFlow · corrida leve/intermediária (31 min)','https://www.youtube.com/watch?v=b-OECuAqzhY','Adaptação: caminhada 5–6, trote 8,5–9 e corrida 9,5–10 km/h; inclinação 1%'],
+ ['Corrida','WeFlow · progressivo para elevar o metabolismo (30 min)','https://www.youtube.com/watch?v=zIVrNhv6sL8','Adaptação: 6 / 9 / 10 / 11–12 km/h; inclinação 1%; apenas uma sessão intensa por semana'],
+ ['Corrida','WeFlow · corrida contínua na esteira (40 min)','https://www.youtube.com/watch?v=9f5G6aOXkIE','Adaptação: 6 km/h no aquecimento, 9–9,5 km/h no contínuo e 5–6 km/h no final; inclinação 1%'],
+ ['Corrida','WeFlow · treino longo de caminhada e trote (48 min)','https://www.youtube.com/watch?v=Mx54Lj81a3M','Adaptação: trote/corrida conversável a 8,5–9,5 km/h; inclinação 1%; completar a distância sem tiros'],
+ ['Corrida','WeFlow · HIIT 10 tiros (25 min)','https://www.youtube.com/watch?v=RRYCJ_XZA5w','Adaptação: caminhada 5–6 e tiros 11–12 km/h; reduzir para 6–8 tiros se RPE superar 8/10'],
  ['Pausas ativas','8 alongamentos para quem trabalha sentado','https://www.youtube.com/watch?v=Udne4_zbOxg','Vídeo identificado: TotalPass Brasil'],
  ['Pausas ativas','20 minutos para quem trabalha sentado','https://www.youtube.com/watch?v=XT19rwXVC0M','Vídeo identificado: Fisioterapia Diária']
 ];
@@ -1167,11 +1167,10 @@ export const SPOTIFY_FITNESS_SUGGESTIONS=[
  ['Sábado ou domingo · core','Chloe Ting Home Workouts','Aula curta de core, 10–15 min; substituir abdominais, não somar automaticamente','https://open.spotify.com/search/Chloe%20Ting%20Home%20Workouts'],
  ['Em casa · técnica de força','Peloton Strength','Força com halteres ou peso corporal; consultar equipamento e evitar duplicar personal','https://open.spotify.com/search/Peloton%20strength'],
  ['Recuperação · alongamento','Peloton Stretching','Alongamento leve, 5–15 min; útil após treino, sem forçar amplitude','https://open.spotify.com/search/Peloton%20stretching'],
- ['Corrida opcional · áudio','Peloton Outdoor Running','Treino guiado em áudio, apenas se intensidade e duração combinarem com o plano','https://open.spotify.com/search/Peloton%20outdoor%20running']
 ];
 
-type HubCategory = [string,string,number,[string,string][]?];
-export const CARDIO_CATS:HubCategory[]=[["Corrida leve","corrida leve esteira guiada",30],["Perda de gordura","caminhada corrida moderada esteira",30],["Treino de 5 km","treino corrida 5 km esteira",30],["Melhorar o pace","treino ritmo tempo run esteira",25],["Preparação 10 km","treino corrida 10 km resistência",40],["HIIT e intervalados","treino intervalado esteira",25],["Bike Indoor","bike indoor baixo impacto",30],["Spinning","aula spinning bicicleta ergométrica",30]], COMPLEMENT_CATS:HubCategory[]=[["Funcional","treino funcional baixo impacto",15,[["Agachamento livre","3×12"],["Step-up","2×12"],["Flexão inclinada","2×12"]]],["Pilates","pilates estabilidade",15,[["Ponte de glúteos","3×12"],["Hundred adaptado","2×30 s"],["Clam shell","2×12"]]],["Yoga","yoga suave",15,[["Gato-vaca","2×10"],["Postura da criança","2×30 s"]]],["Alongamento","alongamento corpo inteiro",10,[["Alongamento de panturrilha","2×30 s"],["Alongamento peitoral","2×30 s"]]],["Core","treino core estabilidade",10,[["Dead bug","3×12"],["Bird dog","3×12"],["Prancha","3×30 s"]]],["Mobilidade e recuperação","mobilidade corpo inteiro",10,[["Rotação torácica","2×10"],["Mobilidade de tornozelo","2×12"]]]];
+type HubCategory = [string,string,number,[string,string][]?,string?];
+export const CARDIO_CATS:HubCategory[]=[["Corrida leve","corrida leve esteira guiada",31,undefined,"https://www.youtube.com/watch?v=b-OECuAqzhY"],["Perda de gordura","caminhada corrida moderada esteira",30,undefined,"https://www.youtube.com/watch?v=zIVrNhv6sL8"],["Treino de 5 km","treino corrida 5 km esteira",40,undefined,"https://www.youtube.com/watch?v=9f5G6aOXkIE"],["Melhorar o pace","treino ritmo tempo run esteira",30,undefined,"https://www.youtube.com/watch?v=5JTKdB7Tkfo"],["Preparação 10 km","treino corrida 10 km resistência",48,undefined,"https://www.youtube.com/watch?v=Mx54Lj81a3M"],["HIIT e intervalados","treino intervalado esteira",25,undefined,"https://www.youtube.com/watch?v=RRYCJ_XZA5w"],["Bike Indoor","bike indoor baixo impacto",30],["Spinning","aula spinning bicicleta ergométrica",30]], COMPLEMENT_CATS:HubCategory[]=[["Funcional","treino funcional baixo impacto",15,[["Agachamento livre","3×12"],["Step-up","2×12"],["Flexão inclinada","2×12"]]],["Pilates","pilates estabilidade",15,[["Ponte de glúteos","3×12"],["Hundred adaptado","2×30 s"],["Clam shell","2×12"]]],["Yoga","yoga suave",15,[["Gato-vaca","2×10"],["Postura da criança","2×30 s"]]],["Alongamento","alongamento corpo inteiro",10,[["Alongamento de panturrilha","2×30 s"],["Alongamento peitoral","2×30 s"]]],["Core","treino core estabilidade",10,[["Dead bug","3×12"],["Bird dog","3×12"],["Prancha","3×30 s"]]],["Mobilidade e recuperação","mobilidade corpo inteiro",10,[["Rotação torácica","2×10"],["Mobilidade de tornozelo","2×12"]]]];
 export let hubCategory='';
 export const hubSearch=(q:string)=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 
