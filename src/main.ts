@@ -1060,6 +1060,33 @@ if (!data.workoutCorrectionDec05Applied) {
  save();
 }
 
+
+// Recovery full-body requested for Sunday 06 December 2026 after Friday
+// strength and Saturday treadmill work. Low volume, no failure and no extra run.
+export const RECOVERY_FULL_BODY_DEC06:WorkoutPlan[number]=[
+ ['Bicicleta ergométrica — aquecimento','6 min','nível 2–3; ritmo leve'],
+ ['Leg press','2×12','50–60% da carga habitual; RIR 4'],
+ ['Flexora sentada','2×12','50–60% da carga habitual; execução controlada'],
+ ['Supino máquina','2×12','50–60% da carga habitual; RIR 4'],
+ ['Puxada alta','2×12','leve a moderada; sem balanço'],
+ ['Remada sentada','2×12','leve a moderada; controle escapular'],
+ ['Ponte de glúteos','2×15','peso corporal; pausa de 1 s no alto'],
+ ['Pallof press','2×10/lado','carga leve; tronco estável'],
+ ['Mobilidade e alongamento leve','5–8 min','sem forçar amplitude']
+];
+if (!data.recoveryFullBodyDec06Applied) {
+ const w='2026-11-30', sunday=6;
+ if (!(data.weeks[w]||{})[sunday]?.savedAt) {
+  const weekly=(data.weekPlans[w] ||= PERSONAL_FREE_WEIGHTS_PLAN.map(rows=>rows.map(row=>[...row])));
+  weekly[sunday]=RECOVERY_FULL_BODY_DEC06.map(row=>[...row]);
+  const approved=data.productV2?.plans[w];
+  if (approved) approved[sunday]=RECOVERY_FULL_BODY_DEC06.map((row,index)=>
+   makeRow(row[0],row,[],'recovery-full-body-2026-12-06-'+index,null));
+ }
+ data.recoveryFullBodyDec06Applied=true;
+ save();
+}
+
 export const plan=()=>{
  const approved=data.productV2?.plans[week];
  if(approved)return approved.map(day=>day.map(row=>{
