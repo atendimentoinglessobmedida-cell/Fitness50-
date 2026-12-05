@@ -4,7 +4,7 @@ import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocu
 import {preserveDailyBackup} from './backupStorage';
 import {renderProduct,canEditProductWeek,initProductCloud} from './productView';
 import {commitProduct,productData} from './productStorage';
-import {normalizeExercise,numberInput,isPersonalRecord} from './productWeek';
+import {makeRow,normalizeExercise,numberInput,isPersonalRecord} from './productWeek';
 import {treadmillNotes} from './treadmillForm';
 import {completeRunMetrics} from './runMetrics.ts';
 import {ask,notify} from './feedback';
@@ -994,6 +994,70 @@ export function shapeForWorkout(w:string, d:number) {
   ((set.name === 'Remada baixa' && set.exerciseId.endsWith(':2')) ||
    (set.name === 'Elevação lateral' && set.exerciseId.endsWith(':3'))));
  return priorOrder ? shape : prioritizeLateral(shape);
+}
+
+
+// User-confirmed correction for 04–05 December 2026.
+// The strength workout planned for Saturday was performed on Friday. Saturday
+// became a treadmill recovery session. Keep a one-time, device-local migration
+// so existing history is corrected without changing any other week.
+export const RECOVERY_RUN_DEC05:WorkoutPlan[number]=[
+ ['Caminhada de aquecimento','aquecimento','6 km/h'],
+ ['Trote','bloco leve','9 km/h'],
+ ['Corrida','bloco moderado','10 km/h'],
+ ['Tiros progressivos','3 repetições','tiro 1 a 11 km/h; tiro 2 a 12 km/h'],
+ ['Caminhada pós-treino','desaquecimento','5 km/h']
+];
+if (!data.workoutCorrectionDec05Applied) {
+ const w='2026-11-30', friday=4, saturday=5;
+ const weekly=(data.weekPlans[w] ||= PERSONAL_FREE_WEIGHTS_PLAN.map(rows=>rows.map(row=>[...row])));
+ const saturdayStrength=(weekly[saturday]||[]).map(row=>[...row]);
+ weekly[friday]=saturdayStrength;
+ weekly[saturday]=RECOVERY_RUN_DEC05.map(row=>[...row]);
+
+ const approved=data.productV2?.plans[w];
+ if (approved) {
+  const saturdayApproved=(approved[saturday]||[]).map(row=>({...row,original:[...row.original]}));
+  approved[friday]=saturdayApproved;
+  approved[saturday]=RECOVERY_RUN_DEC05.map((row,index)=>
+   makeRow(row[0],row,[],'recovery-run-2026-12-05-'+index,null));
+ }
+
+ const records=(data.weeks[w] ||= {});
+ const previousSaturday=records[saturday];
+ if (previousSaturday?.savedAt && previousSaturday.activityType!=='Corrida' && !records[friday]?.savedAt) {
+  records[friday]=previousSaturday;
+ }
+ if (!records[friday]?.savedAt) {
+  const completed:WeekRecord={
+   activityType:'Musculação',
+   notes:'04/12/2026 · Treino originalmente planejado para sábado realizado na sexta-feira, com equipamentos adicionais não especificados.',
+   extras:[],savedAt:new Date().toISOString()
+  };
+  saturdayStrength.forEach((row,index)=>{
+   completed['done'+index]=true;
+   completed['reps'+index]=row[1]||'';
+   completed['load'+index]=row[2]||'';
+  });
+  records[friday]=completed;
+ } else if (!String(records[friday].notes||'').includes('04/12/2026')) {
+  records[friday].notes=[records[friday].notes,'04/12/2026 · Treino planejado para sábado realizado na sexta-feira; houve equipamentos adicionais não especificados.'].filter(Boolean).join(' ');
+ }
+
+ const priorExtras=previousSaturday?.activityType==='Corrida' ? previousSaturday.extras||[] : [];
+ records[saturday]={
+  done0:true,done1:true,done2:true,done3:true,done4:true,
+  reps0:'aquecimento',load0:'6 km/h',
+  reps1:'bloco leve',load1:'9 km/h',
+  reps2:'bloco moderado',load2:'10 km/h',
+  reps3:'3 repetições',load3:'tiro 1 a 11 km/h; tiro 2 a 12 km/h',
+  reps4:'desaquecimento',load4:'5 km/h',
+  effort:null,duration:'35',distance:'4.58',activityType:'Corrida',
+  notes:'05/12/2026 · Corrida de recuperação na esteira baseada no vídeo enviado. Inclinação 1%. Aquecimento a 6 km/h; trote a 9 km/h; corrida a 10 km/h; tiros a 11 e 12 km/h, em 3 repetições; caminhada pós-treino a 5 km/h. Total: 35 min e 4,58 km.',
+  extras:priorExtras,savedAt:new Date().toISOString()
+ };
+ data.workoutCorrectionDec05Applied=true;
+ save();
 }
 
 export const plan=()=>{
