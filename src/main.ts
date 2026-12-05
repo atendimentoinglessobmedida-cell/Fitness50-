@@ -9,10 +9,9 @@ import {treadmillNotes} from './treadmillForm';
 import {completeRunMetrics} from './runMetrics.ts';
 import {ask,notify} from './feedback';
 import { renderActivity, renderBackup, renderHome, renderMore } from './views/inicio';
-import { renderChallenge10k } from './views/desafio';
 import { extraExerciseHTML, renderPlanning, renderWeek } from './views/semana';
 import { libraryCatalog, libraryNormalize, renderLibrary } from './views/biblioteca';
-import { renderGuides, renderHub, renderSpotifyTraining } from './views/videos';
+import { renderGuides, renderHub } from './views/videos';
 import { renderHistory, renderProgress, rewards50, shapeWeeklyReport } from './views/evolucao';
 import { renderNutrition } from './views/alimentacao';
 import { renderHealth, renderHealthTracking } from './views/saude';
@@ -1161,14 +1160,6 @@ export const OFFICE_BREAKS=[
  ['Depois do almoço','Caminhada leve','5 min','Caminhe pela casa ou corredor'],
  ['Meio da tarde','Quadril, peitoral e panturrilhas','5 min','Alongamento suave 20–30 s por lado, sem forçar']
 ];
-export const SPOTIFY_FITNESS_SUGGESTIONS=[
- ['Quarta · mobilidade','Yoga with Kassandra','Yoga leve e mobilidade, 10–20 min; substitui core se estiver cansado','https://open.spotify.com/search/Yoga%20with%20Kassandra'],
- ['Quarta ou domingo · pilates','Pilates Body by Raven','Pilates e estabilidade, 10–20 min; preferir intensidade leve','https://open.spotify.com/search/Pilates%20Body%20by%20Raven'],
- ['Sábado ou domingo · core','Chloe Ting Home Workouts','Aula curta de core, 10–15 min; substituir abdominais, não somar automaticamente','https://open.spotify.com/search/Chloe%20Ting%20Home%20Workouts'],
- ['Em casa · técnica de força','Peloton Strength','Força com halteres ou peso corporal; consultar equipamento e evitar duplicar personal','https://open.spotify.com/search/Peloton%20strength'],
- ['Recuperação · alongamento','Peloton Stretching','Alongamento leve, 5–15 min; útil após treino, sem forçar amplitude','https://open.spotify.com/search/Peloton%20stretching'],
-];
-
 type HubCategory = [string,string,number,[string,string][]?,string?];
 export const CARDIO_CATS:HubCategory[]=[["Corrida leve","corrida leve esteira guiada",31,undefined,"https://www.youtube.com/watch?v=b-OECuAqzhY"],["Perda de gordura","caminhada corrida moderada esteira",30,undefined,"https://www.youtube.com/watch?v=zIVrNhv6sL8"],["Treino de 5 km","treino corrida 5 km esteira",40,undefined,"https://www.youtube.com/watch?v=9f5G6aOXkIE"],["Melhorar o pace","treino ritmo tempo run esteira",30,undefined,"https://www.youtube.com/watch?v=5JTKdB7Tkfo"],["Preparação 10 km","treino corrida 10 km resistência",48,undefined,"https://www.youtube.com/watch?v=Mx54Lj81a3M"],["HIIT e intervalados","treino intervalado esteira",25,undefined,"https://www.youtube.com/watch?v=RRYCJ_XZA5w"],["Bike Indoor","bike indoor baixo impacto",30],["Spinning","aula spinning bicicleta ergométrica",30]], COMPLEMENT_CATS:HubCategory[]=[["Funcional","treino funcional baixo impacto",15,[["Agachamento livre","3×12"],["Step-up","2×12"],["Flexão inclinada","2×12"]]],["Pilates","pilates estabilidade",15,[["Ponte de glúteos","3×12"],["Hundred adaptado","2×30 s"],["Clam shell","2×12"]]],["Yoga","yoga suave",15,[["Gato-vaca","2×10"],["Postura da criança","2×30 s"]]],["Alongamento","alongamento corpo inteiro",10,[["Alongamento de panturrilha","2×30 s"],["Alongamento peitoral","2×30 s"]]],["Core","treino core estabilidade",10,[["Dead bug","3×12"],["Bird dog","3×12"],["Prancha","3×30 s"]]],["Mobilidade e recuperação","mobilidade corpo inteiro",10,[["Rotação torácica","2×10"],["Mobilidade de tornozelo","2×12"]]]];
 export let hubCategory='';
@@ -1203,7 +1194,6 @@ export function render() {  if(tab!=='semana')stopWorkoutFocus();
         {
           inicio: '⌂ Hoje',
           mais: '☰ Mais',
-          desafio10k: '🏃 Desafio 10 KM', 
           semana: 'Minha semana',
           biblioteca: 'Biblioteca',
           vídeos: 'Vídeos + pausas', 
@@ -1213,7 +1203,6 @@ export function render() {  if(tab!=='semana')stopWorkoutFocus();
           alimentação: 'Alimentação',
           saúde: 'Saúde',
           ideias: 'Ideias + Bluefit',
-          spotify: '🎧 Spotify', 
           agenda: 'Agenda integrada',
           planejamento: 'Planejamento', 
         }[x] +
@@ -1224,7 +1213,6 @@ export function render() {  if(tab!=='semana')stopWorkoutFocus();
   if (tab === 'backup') renderBackup();
   if (tab === 'mais') renderMore();
   if (tab === 'atividade' || tab === 'corrida') renderActivity(tab === 'corrida');
-  if (tab === 'desafio10k') renderChallenge10k();
   if (tab === 'semana') {renderWeek();restoreDraft();bindWorkoutFocus();}
   if (tab === 'biblioteca') renderLibrary();
   if (tab === 'vídeos') renderGuides();
@@ -1235,7 +1223,6 @@ export function render() {  if(tab!=='semana')stopWorkoutFocus();
   if (tab === 'alimentação') renderNutrition();
   if(tab==='saúde'){renderHealth();renderHealthTracking();$('#content').insertAdjacentHTML('afterbegin',healthNav());const sections=Array.from(document.querySelectorAll<HTMLElement>('#content>.panel'));sections.forEach((el,i)=>{if(i===0)return;el.hidden=healthSection==='Exames'?i===3:healthSection==='Medidas'?i===2:i===1||i===2;});const sel=document.querySelector<HTMLSelectElement>('#track-category');if(sel)sel.value=healthSection;}
   if (tab === 'ideias') renderIdeas();
-  if (tab === 'spotify') renderSpotifyTraining();
   if (tab === 'agenda') renderAgenda();
   if (tab === 'planejamento') renderPlanning();
   if (tab === 'produto') renderProduct($('#content'),()=>go('semana'));
