@@ -1,3 +1,4 @@
+import {clearExerciseEvolution} from './exerciseEvolution';
 import {readSetEffort} from './effortInput';
 import {prioritizeLateral,shapeContext} from './shape3d';
 import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocus';
@@ -1100,7 +1101,9 @@ data.challenge10k ||= {logs:{},moveToFriday:{}};
 export let challenge10Week=0;
 export const challenge10Date=(w:number,offset:number)=>shift(CHALLENGE10_START,w*7+offset);
 
-export function render() {  if(tab!=='semana')stopWorkoutFocus();
+export function render() {
+  clearExerciseEvolution();
+  if(tab!=='semana')stopWorkoutFocus();
   $('#beta-back').hidden=tab==='inicio';
   $('#beta-back').textContent=tab==='semana'?'← Início':'← Voltar';
  $('#tabs').innerHTML = ['inicio','semana','evolução','saúde','mais']

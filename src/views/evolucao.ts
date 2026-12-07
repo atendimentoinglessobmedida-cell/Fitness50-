@@ -1,3 +1,5 @@
+import {addExerciseEvolution, exerciseSessionDate, type ExerciseSample} from '../exerciseEvolution';
+import {productData} from '../productStorage';
 import {weeklySummary} from '../shape3d';
 import {savedLesson} from '../treadmill';
 import { $, DAYS, data, escapeHTML, monday, shift, week } from '../main';
@@ -47,6 +49,36 @@ export function renderHistory() {
 
 export function miniChart(rows:{label:string;value:string|number}[],title:string){const max=Math.max(1,...rows.map(x=>Number(x.value)||0));return '<section class="panel"><h3>'+escapeHTML(title)+'</h3>'+rows.map(x=>'<div class="chart-row"><small>'+escapeHTML(x.label)+'</small><div class="chart-track"><span style="width:'+Math.max(2,100*(Number(x.value)||0)/max)+'%"></span></div><b>'+escapeHTML(x.value)+'</b></div>').join('')+'</section>';}
 
+function savedExerciseSamples(): ExerciseSample[] {
+  const samples: ExerciseSample[] = Object.values(productData().series).map(set=>({
+    name:set.name, date:exerciseSessionDate(set.week,set.day), load:set.load, reps:set.reps,
+  }));
+  const parseLoad = (value: unknown) => {
+    const match = /^(\d+(?:[,.]\d+)?)\s*kg$/i.exec(String(value ?? '').trim());
+    return match ? Number(match[1].replace(',','.')) : null;
+  };
+  const parseReps = (value: unknown) => /^\d+$/.test(String(value ?? '').trim()) ? Number(value) : null;
+  for (const [week, days] of Object.entries(data.weeks)) {
+    for (const [day, record] of Object.entries(days)) {
+      if (!record?.savedAt) continue;
+      const date = exerciseSessionDate(week,Number(day));
+      const plan = data.weekPlans[week]?.[Number(day)] ?? [];
+      for (const [index, [name]] of plan.entries()) {
+        if (!record['done'+index]) continue;
+        const sets = record['individualSets'+index];
+        if (Array.isArray(sets) && sets.some(set=>set && (parseLoad(set.load)!==null || parseReps(set.reps)!==null))) {
+          for (const set of sets) {
+            if (set) samples.push({name,date,load:parseLoad(set.load),reps:parseReps(set.reps)});
+          }
+        } else {
+          samples.push({name,date,load:parseLoad(record['load'+index]),reps:parseReps(record['repsOnly'+index])});
+        }
+      }
+    }
+  }
+  return samples;
+}
+
 export function renderProgress() {
   const entries=Object.values(data.weeks||{}).flatMap(w=>Object.values(w)).filter(r=>r?.savedAt);
   const all=unifiedActivities(),weeks:Record<string,Activity[]>={};all.forEach(x=>{const w=monday(new Date(x.date+'T12:00:00'));(weeks[w]||=[]).push(x)});const keys=Object.keys(weeks).sort().slice(-8);const count=keys.map(w=>({label:w.slice(5),value:weeks[w].length}));const distance=keys.map(w=>({label:w.slice(5),value:weeks[w].filter(x=>/corrida/i.test(x.name+' '+x.type)).reduce((sum,x)=>sum+(Number('distance' in x.details ? x.details.distance : 0)||0),0).toFixed(1)}));const m=(data.healthTracking||[]).filter(x=>x.category==='Medidas'&&/peso|cintura/i.test(x.name));const name=m.at(-1)?.name;const mr=m.filter(x=>x.name===name).slice(-8).map(x=>({label:x.date.slice(5),value:Number(x.value)||0}));$('#content').innerHTML=miniChart(count,'Atividades por semana')+miniChart(distance,'Corrida · km por semana')+(mr.length?miniChart(mr,'Evolução de '+name):'')+'<section class="panel"><h2>Minha evolução</h2><div class="stats"><div><strong>' +
@@ -58,6 +90,7 @@ export function renderProgress() {
     '"></label><label>Peso (kg)<input id="weight" type="number" step="0.1" value="' +
     escapeHTML(data.weight ?? 90) +
     '"></label><button class="primary" id="save-measures">Salvar medidas</button><p class="footnote">Referências iniciais: 92 cm de cintura e 90 kg. Seus dados ficam somente neste navegador. Exporte uma cópia regularmente.</p></section>';
+  addExerciseEvolution($('#content'), 'panel', savedExerciseSamples);
 }
 
 export function shapeWeeklyReport() {
