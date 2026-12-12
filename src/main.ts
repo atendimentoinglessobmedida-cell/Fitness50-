@@ -1,5 +1,5 @@
 import {readSetEffort} from './effortInput';
-import {prioritizeLateral,shapeContext} from './shape3d';
+import {VIDEO_BACK_ARMS_DEC19_ROWS,prioritizeLateral,shapeContext} from './shape3d';
 import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocus';
 import {preserveDailyBackup} from './backupStorage';
 import {renderProduct,canEditProductWeek,initProductCloud} from './productView';
@@ -1083,6 +1083,23 @@ if (!data.recoveryFullBodyDec06Applied) {
    makeRow(row[0],row,[],'recovery-full-body-2026-12-06-'+index,null));
  }
  data.recoveryFullBodyDec06Applied=true;
+ save();
+}
+
+// Costas e braços do vídeo enviado em 12/12, programado para sábado 19/12.
+// Substitui os movimentos equivalentes do treino regular e preserva qualquer
+// sessão já concluída. A mesma composição é aplicada ao plano aprovado, se ele
+// já existir neste dispositivo.
+if (!data.videoBackArmsDec19Applied) {
+ const w='2026-12-14', saturday=5;
+ if (!(data.weeks[w]||{})[saturday]?.savedAt) {
+  const weekly=(data.weekPlans[w] ||= PERSONAL_FREE_WEIGHTS_PLAN.map(rows=>rows.map(row=>[...row])));
+  weekly[saturday]=VIDEO_BACK_ARMS_DEC19_ROWS.map(row=>[...row]);
+  const approved=data.productV2?.plans[w];
+  if (approved) approved[saturday]=VIDEO_BACK_ARMS_DEC19_ROWS.map((row,index)=>
+   makeRow(row[0],row,[],'video-back-arms-2026-12-19-'+index,null));
+ }
+ data.videoBackArmsDec19Applied=true;
  save();
 }
 
