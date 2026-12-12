@@ -42,7 +42,22 @@ const home = strength('Superiores com halteres','Casa',[
   row('Supino no chão com halteres','2×8–12',120),row('Remada unilateral','2×8–12'),row('Elevação lateral','2×12–15',60),row('Rosca direta','2×10–12',60),
 ],'35 min');
 const off = cardio('Descanso ou caminhada','Casa','Até 20 min','Caminhada leve opcional.','recovery');
+// Treino adaptado do vídeo enviado em 12/12/2026. O vídeo reúne quatro
+// movimentos de costas e dois de bíceps; mantemos um único exercício de
+// tríceps para que o sábado continue sendo um dia completo de braços, sem
+// repetir puxadas e remadas do treino regular.
+export const VIDEO_BACK_ARMS_DEC19_ROWS: ExerciseRow[] = [
+  ['Puxada unilateral ajoelhada','3×10–12 por lado','15–18 kg por lado; descanso 90 s; tronco estável'],
+  ['Remada unilateral na máquina','3×10–12 por lado','carga inicial moderada; RIR 2–3; descanso 90 s'],
+  ['Remada aberta na máquina','3×10–12','25 kg como referência; fechar as escápulas sem embalo'],
+  ['Pulldown com braços estendidos','2×12–15','15–20 kg; cotovelos quase estendidos; descanso 60 s'],
+  ['Rosca Scott na máquina','3×10–12','27 kg; manter se concluir com RIR 2'],
+  ['Rosca unilateral na polia baixa','2×10–12 por lado','5–7,5 kg por lado; cotovelo fixo; descanso 60 s'],
+  ['Tríceps na polia','3×10–12','31 kg; sem balanço; descanso 60–90 s'],
+];
+const videoBackArms = strength('Costas e braços · treino do vídeo','Academia',VIDEO_BACK_ARMS_DEC19_ROWS,'55–65 min');
 const special: Record<string,Day> = {
+  '2026-12-19':videoBackArms,
   '2026-12-20':cardio('Corrida leve ou caminhada','Litoral','35 min','Ritmo conversável.'),
   '2026-12-21':functional,
   '2026-12-22':cardio('Corrida leve ou caminhada','Litoral','30 min','Ritmo conversável.'),
