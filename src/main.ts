@@ -19,6 +19,7 @@ import { renderAgenda, renderIdeas } from './views/agenda';
 import type {FitnessState,WeekRecord,WorkoutPlan} from './model';
 import './styles.css';
 import { downloadBackup, restoreBackup, serializeBackup } from './backup';
+import {applyRecordedWeekToPlan,recordedLoadNumber} from './recordedPlan';
 
 export const DAYS: [string,string,WorkoutPlan[number]][] = [
   [
@@ -1117,6 +1118,35 @@ if (!data.videoBackArmsDec19CompletedApplied) {
  }
  data.videoBackArmsDec19CompletedApplied=true;
  save();
+}
+
+// Use the loads and personal-training extras actually saved during 07–13/12
+// to prepare the still-unsaved week of 14–20/12. The migration deliberately
+// remains pending when this device has no source history; it can then run after
+// the user's local/cloud history becomes available, without guessing weights.
+if (!data.recordedLoadsAndPersonalExtrasDec12Applied) {
+ const sourceWeek='2026-12-07',targetWeek='2026-12-14';
+ const records=data.weeks[sourceWeek]??{};
+ const hasEvidence=Object.values(records).some(record=>record?.savedAt);
+ const targetStarted=Object.values(data.weeks[targetWeek]??{}).some(record=>record?.savedAt);
+ if(hasEvidence&&!targetStarted){
+  const sourcePlan=data.weekPlans[sourceWeek]??PERSONAL_FREE_WEIGHTS_PLAN.map(rows=>rows.map(row=>[...row]));
+  const targetPlan=data.weekPlans[targetWeek]??PERSONAL_FREE_WEIGHTS_PLAN.map(rows=>rows.map(row=>[...row]));
+  const update=applyRecordedWeekToPlan(sourcePlan,records,targetPlan);
+  data.weekPlans[targetWeek]=update.plan;
+
+  const approved=data.productV2?.plans[targetWeek];
+  if(approved) data.productV2!.plans[targetWeek]=update.plan.map((rows,day)=>rows.map((row,index)=>{
+   const prior=approved[day]?.find(item=>normalizeExercise(item.name)===normalizeExercise(row[0]));
+   return prior?{...prior,original:[...row],load:recordedLoadNumber(row[2]??'')??prior.load}:
+    makeRow(row[0],row,[],'recorded-week-2026-12-14-'+day+'-'+index,recordedLoadNumber(row[2]??''));
+  }));
+
+  data.recordedLoadsAndPersonalExtrasDec12Applied={
+   sourceWeek,targetWeek,loads:update.loads,extras:update.extras,appliedAt:new Date().toISOString()
+  };
+  save();
+ }
 }
 
 export const plan=()=>{
