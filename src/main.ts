@@ -1103,6 +1103,22 @@ if (!data.videoBackArmsDec19Applied) {
  save();
 }
 
+// Complemento solicitado em 12/12: inclui aquecimento, face pull e abdominal.
+// Usa uma nova chave de migração para atualizar também os dispositivos que já
+// receberam a primeira versão do treino, sem alterar uma sessão concluída.
+if (!data.videoBackArmsDec19CompletedApplied) {
+ const w='2026-12-14', saturday=5;
+ if (!(data.weeks[w]||{})[saturday]?.savedAt) {
+  const weekly=(data.weekPlans[w] ||= PERSONAL_FREE_WEIGHTS_PLAN.map(rows=>rows.map(row=>[...row])));
+  weekly[saturday]=VIDEO_BACK_ARMS_DEC19_ROWS.map(row=>[...row]);
+  const approved=data.productV2?.plans[w];
+  if (approved) approved[saturday]=VIDEO_BACK_ARMS_DEC19_ROWS.map((row,index)=>
+   makeRow(row[0],row,[],'video-back-arms-complete-2026-12-19-'+index,null));
+ }
+ data.videoBackArmsDec19CompletedApplied=true;
+ save();
+}
+
 export const plan=()=>{
  const approved=data.productV2?.plans[week];
  if(approved)return approved.map(day=>day.map(row=>{
