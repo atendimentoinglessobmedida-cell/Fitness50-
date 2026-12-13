@@ -4,6 +4,7 @@ import {exerciseHistory, shapeNutrition, shapeReferences, targetRepetitions} fro
 import {productData} from '../productStorage';
 import {normalizeExercise} from '../productWeek';
 import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shapeForWorkout, shift, week } from '../main';
+import {FITNESS50_DEC14_LABELS} from '../planDec14';
 import type { ExtraExercise, WeekRecord } from '../model';
 
 export function renderPlanning(){const next=shift(week,7),p=(data.proposals||{})[next];$('#content').innerHTML='<section class="panel"><h2>Calendário da semana</h2><div class="planning-grid">'+DAYS.map((d,i)=>'<button data-planning-day="'+i+'"><strong>'+d[0].slice(0,3)+'</strong><small>'+(plan()[i]||[]).length+' exercícios</small></button>').join('')+'</div></section>'+'<section class="panel"><h2>Planejamento semanal</h2><p>Semana '+week+' a '+shift(week,6)+'. Os registros ficam separados por semana.</p><button class="secondary" id="prev-week">← Anterior</button> <button class="secondary" id="next-week">Próxima →</button><p>Gere uma proposta conservadora com base nos treinos. Exercícios extras continuam no histórico, sem entrar automaticamente no plano.</p><button class="primary" id="propose-week">Preparar próxima semana</button>'+(p?'<div class="history"><b>Proposta para '+next+'</b><p>'+escapeHTML(p.message)+'</p><button class="primary" id="approve-week">Aprovar</button> <button class="secondary" id="reject-week">Descartar</button></div>':'')+'</section>';}
@@ -97,7 +98,7 @@ export function renderWeek() {
     : upperCount ? 'Superiores · exercícios de braços, peito e costas'
     : lowerCount ? 'Pernas · exercícios de inferiores'
     : focus;
-  const displayedFocus=week >= '2026-11-09' && data.personalFreeWeightsWeeks?.[week] && !(data.weeks[week]||{})[day]?.savedAt ? PERSONAL_FREE_WEIGHTS_LABELS[day] : week >= '2026-11-09' && data.pplLegsRestoredNov2026 && !(data.weeks[week]||{})[day]?.savedAt ? PPL_LABELS[day] : week >= '2026-11-09' ? actualFocus : focus;
+  const displayedFocus=week==='2026-12-14' && data.fitness50Dec14SplitApplied && !(data.weeks[week]||{})[day]?.savedAt ? FITNESS50_DEC14_LABELS[day] : week >= '2026-11-09' && data.personalFreeWeightsWeeks?.[week] && !(data.weeks[week]||{})[day]?.savedAt ? PERSONAL_FREE_WEIGHTS_LABELS[day] : week >= '2026-11-09' && data.pplLegsRestoredNov2026 && !(data.weeks[week]||{})[day]?.savedAt ? PPL_LABELS[day] : week >= '2026-11-09' ? actualFocus : focus;
   $('#content').innerHTML =
     '<section class="panel" data-focus-nav hidden><p data-focus-label></p><p data-focus-timer role="timer"></p><button class="secondary" data-focus-skip type="button" hidden>Pular descanso</button> <button class="secondary" data-focus-next type="button">Próximo exercício</button> <button class="secondary" data-focus-exit type="button">Sair da tela cheia</button></section>' +
     '<div class="days">' +
