@@ -1154,7 +1154,7 @@ if (!data.recordedLoadsAndPersonalExtrasDec12Applied) {
 // registros locais de segunda a sábado, usa as duas variações menos repetidas
 // de bíceps e tríceps e recupera a última carga compatível quando disponível.
 // Inferiores ficam de fora porque 14/12 é o treino principal de pernas.
-if (!data.sundayArmRunDec13Applied) {
+if (!data.sundayArmRunDec13VisibleApplied) {
  const w='2026-12-07',sunday=6;
  if (!(data.weeks[w]??{})[sunday]?.savedAt) {
   const weekly=(data.weekPlans[w]??PERSONAL_FREE_WEIGHTS_PLAN.map(rows=>rows.map(row=>[...row])));
@@ -1164,7 +1164,8 @@ if (!data.sundayArmRunDec13Applied) {
   const approved=data.productV2?.plans[w];
   if (approved) approved[sunday]=result.rows.map((row,index)=>
    makeRow(row[0],row,[],'arms-run-2026-12-13-'+index,recordedLoadNumber(row[2]??'')));
-  data.sundayArmRunDec13Applied={selected:result.selected,weeklyCounts:result.weeklyCounts,appliedAt:new Date().toISOString()};
+  (data.shape3dCustomDays??={})[w+':'+sunday]=true;
+  data.sundayArmRunDec13VisibleApplied={selected:result.selected,weeklyCounts:result.weeklyCounts,appliedAt:new Date().toISOString()};
   save();
  }
 }
