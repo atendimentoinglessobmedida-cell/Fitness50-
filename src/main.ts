@@ -1174,6 +1174,7 @@ if (!data.fitness50Dec14SplitApplied) {
    }
   }
   data.weekPlans[w]=next;
+  for(let day=0;day<7;day++) (data.shape3dCustomDays??={})[w+':'+day]=true;
   const approved=data.productV2?.plans[w];
   if(approved){
    (data.productV2!.planHistory??={})[w]=[...(data.productV2!.planHistory?.[w]??[]),approved.map(day=>day.map(row=>({...row,original:[...row.original]})))];
@@ -1182,6 +1183,15 @@ if (!data.fitness50Dec14SplitApplied) {
   }
  }
  data.fitness50Dec14SplitApplied=true;
+ save();
+}
+if (!data.fitness50Dec14ShapeOverrideApplied) {
+ const w='2026-12-14';
+ const started=Object.values(data.weeks[w]??{}).some(record=>record?.savedAt);
+ if(data.fitness50Dec14SplitApplied&&!started){
+  for(let day=0;day<7;day++) (data.shape3dCustomDays??={})[w+':'+day]=true;
+ }
+ data.fitness50Dec14ShapeOverrideApplied=true;
  save();
 }
 
