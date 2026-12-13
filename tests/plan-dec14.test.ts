@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FITNESS50_DEC14_LABELS,FITNESS50_DEC14_PLAN} from '../src/planDec14.ts';
+import {shapeContext} from '../src/shape3d.ts';
 
 test('semana de 14/12 segue a nova divisão solicitada',()=>{
  assert.equal(FITNESS50_DEC14_PLAN.length,7);
@@ -13,6 +14,11 @@ test('semana de 14/12 segue a nova divisão solicitada',()=>{
  assert.match(FITNESS50_DEC14_LABELS[5],/Full body/);
  assert.ok(FITNESS50_DEC14_PLAN[5].some(row=>/cardio/i.test(row[0])));
  assert.ok(FITNESS50_DEC14_PLAN[6].every(row=>/opcional/i.test(row.join(' '))));
+});
+
+test('plano personalizado pode impedir a sobreposição automática do Shape 3D',()=>{
+ const state:any={weeks:{},weekPlans:{},shape3dCustomDays:{'2026-12-14:0':true}};
+ assert.equal(shapeContext(state,'2026-12-14',0),undefined);
 });
 
 test('sexta evita tiros antes do full body de sábado',()=>{
