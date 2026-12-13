@@ -21,6 +21,7 @@ import './styles.css';
 import { downloadBackup, restoreBackup, serializeBackup } from './backup';
 import {applyRecordedWeekToPlan,recordedLoadNumber} from './recordedPlan';
 import {buildSundayArmRun} from './sundayArmRun';
+import {FITNESS50_DEC14_PLAN} from './planDec14';
 
 export const DAYS: [string,string,WorkoutPlan[number]][] = [
   [
@@ -1148,6 +1149,40 @@ if (!data.recordedLoadsAndPersonalExtrasDec12Applied) {
   };
   save();
  }
+}
+
+// Divisão solicitada para 14–20/12: inferiores na segunda e sexta,
+// superiores com o personal na terça e quinta, descanso na quarta,
+// full body alternativo no sábado e domingo opcional. Mantém cargas já
+// transferidas e os extras de superiores registrados com o personal.
+if (!data.fitness50Dec14SplitApplied) {
+ const w='2026-12-14';
+ const started=Object.values(data.weeks[w]??{}).some(record=>record?.savedAt);
+ if(!started){
+  const prior=data.weekPlans[w]??PERSONAL_FREE_WEIGHTS_PLAN;
+  const lower=/agachamento|sum[oô]|stiff|terra|leg press|extensora|flexora|afundo|passada|gl[uú]te|panturrilha|abdutor|adutor|posterior/i;
+  const cardio=/corrida|cardio|esteira|bicicleta|el[ií]ptico|funcional/i;
+  const next=FITNESS50_DEC14_PLAN.map((rows,day)=>rows.map(row=>{
+   const saved=prior[day]?.find(item=>normalizeExercise(item[0])===normalizeExercise(row[0]));
+   return saved?.[2]?[row[0],row[1],saved[2]]:[...row];
+  }));
+  for(const day of [1,3]){
+   const names=new Set(next[day].map(row=>normalizeExercise(row[0])));
+   for(const row of prior[day]??[]){
+    const key=normalizeExercise(row[0]);
+    if(!names.has(key)&&!lower.test(row[0])&&!cardio.test(row[0])){next[day].push([...row]);names.add(key);}
+   }
+  }
+  data.weekPlans[w]=next;
+  const approved=data.productV2?.plans[w];
+  if(approved){
+   (data.productV2!.planHistory??={})[w]=[...(data.productV2!.planHistory?.[w]??[]),approved.map(day=>day.map(row=>({...row,original:[...row.original]})))];
+   data.productV2!.plans[w]=next.map((rows,day)=>rows.map((row,index)=>
+    makeRow(row[0],row,[],'fitness50-split-2026-12-14-'+day+'-'+index,recordedLoadNumber(row[2]??''))));
+  }
+ }
+ data.fitness50Dec14SplitApplied=true;
+ save();
 }
 
 // Domingo 13/12: braços complementares + corrida leve. A escolha considera os
