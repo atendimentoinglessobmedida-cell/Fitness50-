@@ -1,3 +1,4 @@
+import {attach,launch,type Line} from './trainingKit';
 import {readSetEffort} from './effortInput';
 import {VIDEO_BACK_ARMS_DEC19_ROWS,prioritizeLateral,shapeContext} from './shape3d';
 import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocus';
@@ -1338,11 +1339,23 @@ export function render() {  if(tab!=='semana')stopWorkoutFocus();
         '</button>'
     )
     .join('');
-  if (tab === 'inicio') renderHome();
+  if (tab === 'inicio') {
+    renderHome();
+    launch($('#content'),'fitness50',()=>Object.values(productData().series),()=>plan()[day].map(x=>x.join(' · ')).join('\n'));
+  }
   if (tab === 'backup') renderBackup();
   if (tab === 'mais') renderMore();
   if (tab === 'atividade' || tab === 'corrida') renderActivity(tab === 'corrida');
-  if (tab === 'semana') {renderWeek();restoreDraft();bindWorkoutFocus();}
+  if (tab === 'semana') {renderWeek();restoreDraft();bindWorkoutFocus();
+    const rows=plan()[day];
+    if(!record(day).savedAt) document.querySelectorAll<HTMLButtonElement>('[data-product-set]').forEach(b=>{
+      const i=Number(b.dataset.productSet), [name,dose,kg]=rows[i];
+      const get=()=>Object.values(productData().series);
+      const id=productData().plans[week]?.[day]?.[i]?.id??normalizeExercise(name)+':'+i;
+      const pos=()=>1+Math.max(0,...get().filter(x=>x.week===week&&x.day===day&&x.exerciseId===id).map(x=>x.number));
+      attach(b,name,get,shift(week,day),pos,parseInt(dose),Number(dose.match(/^[^×x]+[×x](\d+)(?:–(\d+))?/)?.slice(1).filter(Boolean).pop())||0,recordedLoadNumber(kg||''));
+    });
+  }
   if (tab === 'biblioteca') renderLibrary();
   if (tab === 'vídeos') renderGuides();
   if(tab==='complementares')renderHub(true);
@@ -1654,7 +1667,7 @@ document.addEventListener('click', async e => {
     const prefix=week+':'+day+':'+exerciseId+':';
     const completed=Object.values(p.series).filter(entry=>entry.id.startsWith(prefix));
     const number=Math.max(0,...completed.map(entry=>entry.number))+1;
-    const sets=numberInput(card.querySelector<HTMLInputElement>('[data-sets]')?.value)??0;
+    const sets=numberInput(card.querySelector<HTMLInputElement>('[data-sets]')?.value)??(parseInt(row[1])||0);
     if(!sets||number>sets){notify('Todas as séries planejadas já foram registradas.');return;}
     const reps=numberInput(card.querySelector<HTMLInputElement>('[data-set-reps="'+index+':'+(number-1)+'"]')?.value)??numberInput(card.querySelector<HTMLInputElement>('[data-reps]')?.value);
     const loadRaw=card.querySelector<HTMLInputElement>('[data-set-load="'+index+':'+(number-1)+'"]')?.value||
@@ -1663,8 +1676,17 @@ document.addEventListener('click', async e => {
     const id=prefix+number;
     const effort=readSetEffort(card);
     if(!effort)return;
-    const entry={id,week,day,exerciseId,name:row[0],number,reps,load,...effort,at:new Date().toISOString()};
+    const line:Line|undefined=t.dataset.line?JSON.parse(t.dataset.line):undefined;
+    const entry={id,week,day,exerciseId,name:row[0],number,reps,load,...effort,...line,at:new Date().toISOString()};
     if(!commitProduct({...p,series:{...p.series,[id]:entry}}))return;
+    if(line){
+      delete t.dataset.line;
+      for(const k of ['reps','load','rir'] as const){
+        const field=card.querySelector<HTMLInputElement>('[data-set-'+k+'="'+index+':'+(number-1)+'"]');
+        if(field)field.value=String(entry[k]??'');
+      }
+      keepDraft();
+    }
     card.querySelectorAll<HTMLInputElement>('[data-rpe], [data-rir]').forEach(input=>{input.value='';});
     const checkbox=card.querySelector<HTMLInputElement>('[data-done]');
     if(checkbox&&number>=sets){checkbox.checked=true;keepDraft();}
