@@ -23,6 +23,7 @@ import { downloadBackup, restoreBackup, serializeBackup } from './backup';
 import {applyRecordedWeekToPlan,recordedLoadNumber} from './recordedPlan';
 import {buildSundayArmRun} from './sundayArmRun';
 import {FITNESS50_DEC14_PLAN} from './planDec14';
+import {activeHolidayDay, pendingHolidayDays} from './holidayPlan';
 
 export const DAYS: [string,string,WorkoutPlan[number]][] = [
   [
@@ -1216,6 +1217,34 @@ if (!data.sundayArmRunDec13VisibleApplied) {
  }
 }
 
+// Apply only to untouched days, retaining index-based history and open drafts.
+const holidayChanges=pendingHolidayDays(data,key=>{
+ try {
+  const raw=localStorage.getItem(DRAFT_KEY+':'+key) ?? localStorage.getItem(DRAFT_KEY);
+  return raw!==null && JSON.parse(raw)?.id===key;
+ } catch { return true; }
+});
+if(holidayChanges.length){
+ const backedUp=new Set<string>();
+ for(const {week:w,day:d,key,session} of holidayChanges){
+  const weekly=data.weekPlans[w]??DAYS.map(([, ,rows])=>rows.map(row=>[...row]));
+  weekly[d]=session.rows.map(row=>[...row]);
+  data.weekPlans[w]=weekly;
+  (data.shape3dCustomDays??={})[key]=true;
+  const product=data.productV2, approved=product?.plans[w];
+  if(product && approved){
+   if(!backedUp.has(w)){
+    const histories=product.planHistory??={};
+    (histories[w]??=[]).push(approved.map(rows=>rows.map(row=>({...row,original:[...row.original]}))));
+    backedUp.add(w);
+   }
+   approved[d]=session.rows.map((row,index)=>makeRow(row[0],[...row],[],'holiday-2026-'+key+'-'+index,null));
+  }
+  (data.holiday2026Applied??={})[key]=true;
+ }
+ save();
+}
+
 export const plan=()=>{
  const approved=data.productV2?.plans[week];
  if(approved)return approved.map(day=>day.map(row=>{
@@ -1245,7 +1274,7 @@ export const plan=()=>{
 
  if(week<'2026-11-16')return p;
  for(const [exercise,di] of weeklyIdeasFor(week)){
-  if((data.weeks[week]||{})[di]?.savedAt)continue;
+  if((data.weeks[week]||{})[di]?.savedAt || activeHolidayDay(data,week,di))continue;
   if(p[di].some(x=>x[0].toLowerCase()===exercise[0].toLowerCase()))continue;
   const ix=p[di].findIndex(x=>/corrida|funcional|caminhada|cardio/i.test(x[0]));
   const at=ix<0?p[di].length:ix;

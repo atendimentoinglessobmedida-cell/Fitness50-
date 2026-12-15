@@ -1,3 +1,4 @@
+import {activeHolidayDay} from '../holidayPlan';
 import {bindTreadmill,treadmillForm} from '../treadmillForm';
 import { $, DAYS, KEY, data, day, escapeHTML, monday, shapeForWorkout, shift, week } from '../main';
 import { backupControls } from '../backup';
@@ -7,8 +8,9 @@ export function renderHome(){
  const todayIndex=(now.getDay()+6)%7;
  const todayWeek=monday(now);
  const shape = shapeForWorkout(todayWeek,todayIndex);
+ const holiday = activeHolidayDay(data,todayWeek,todayIndex);
  const currentPlan=shape?.rows ?? (data.weekPlans[todayWeek]||DAYS.map(x=>x[2]))[todayIndex] ?? [];
- $('#content').innerHTML='<div class="beta-eyebrow">SUA JORNADA FITNESS</div><h2 class="beta-title">Seu treino, <em>seu ritmo.</em></h2><section class="beta-hero"><div class="beta-eyebrow">TREINO DE HOJE · '+escapeHTML(DAYS[todayIndex][0])+'</div><h2>'+escapeHTML(shape?.title ?? DAYS[todayIndex][1])+'</h2><p>'+currentPlan.length+' exercícios planejados</p><button class="beta-start" data-go="semana" data-today>▶ Abrir meu treino →</button></section><div class="beta-quick"><button data-go="atividade" data-today><strong>＋ Registrar atividade</strong><small>Corrida, funcional ou extra</small></button><button data-go="evolução"><strong>📈 Evolução</strong><small>Resultados e histórico</small></button><button data-go="saúde"><strong>♡ Saúde</strong><small>Exames e medidas</small></button><button data-go="vídeos"><strong>▶ Aulas WeFlow</strong><small>Corridas guiadas</small></button></div>';
+ $('#content').innerHTML='<div class="beta-eyebrow">SUA JORNADA FITNESS</div><h2 class="beta-title">Seu treino, <em>seu ritmo.</em></h2><section class="beta-hero"><div class="beta-eyebrow">TREINO DE HOJE · '+escapeHTML(DAYS[todayIndex][0])+'</div><h2>'+escapeHTML(shape?.title ?? holiday?.title ?? DAYS[todayIndex][1])+'</h2><p>'+currentPlan.length+' exercícios planejados</p><button class="beta-start" data-go="semana" data-today>▶ Abrir meu treino →</button></section><div class="beta-quick"><button data-go="atividade" data-today><strong>＋ Registrar atividade</strong><small>Corrida, funcional ou extra</small></button><button data-go="evolução"><strong>📈 Evolução</strong><small>Resultados e histórico</small></button><button data-go="saúde"><strong>♡ Saúde</strong><small>Exames e medidas</small></button><button data-go="vídeos"><strong>▶ Aulas WeFlow</strong><small>Corridas guiadas</small></button></div>';
 }
 
 export function renderBackup() {
