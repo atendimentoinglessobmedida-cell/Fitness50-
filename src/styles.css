@@ -333,3 +333,38 @@ header .brand #beta-back { grid-column: 2; grid-row: 1 / span 2; min-height: 44p
   .beta-hero .beta-start { transition: background-color .18s ease, transform .18s ease; }
   .beta-hero .beta-start:hover { background: #8be4c1; transform: translateY(-2px); }
 }
+
+/* Accessible controls and feedback */
+:is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button) {
+  min-block-size: 44px;
+  scroll-margin-block: 5rem;
+  overflow-wrap: anywhere;
+}
+:is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button):focus-visible {
+  outline: 3px solid #087258;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+:is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button):is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
+  text-decoration: underline;
+  text-underline-offset: .23em;
+}
+.library-chips, .health-nav { scroll-padding-inline: .75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button) { transition: box-shadow 150ms ease, translate 150ms ease, background-color 150ms ease; }
+  :is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button):not(:disabled):active { translate: 0 1px; }
+}
+@media (hover: hover) {
+  :is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button):not(:disabled):not(:focus-visible):hover { box-shadow: 0 3px 10px #08725830, inset 0 -2px #087258; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button), :is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button)::before, :is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button)::after { animation: none !important; transition: none !important; }
+  :is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button):hover { transform: none !important; }
+}
+@media (forced-colors: active) {
+  :is(.library-chips button, .health-nav button, .beta-hero .beta-start, .days button):focus-visible { outline-color: Highlight; }
+}
+.library-chips { scroll-snap-type: x proximity; overscroll-behavior-inline: contain; padding-inline: 6px; }
+.library-chips button { scroll-snap-align: start; }
+.library-chips button.active { text-decoration: underline; text-underline-offset: 4px; }
+.beta-hero .beta-start { min-height: 48px; }
