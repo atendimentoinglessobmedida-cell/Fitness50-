@@ -1,3 +1,4 @@
+import {activeHolidayDay, TRAINER_PROGRESSION} from '../holidayPlan';
 import {effortFields} from '../effortInput';
 import {exerciseRest, formatRest} from '../exerciseRest';
 import {exerciseHistory, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
@@ -51,16 +52,16 @@ export function cardioFields(i:number,record:WeekRecord,reps:string,load:string)
  '</div>';
 }
 
-export function exerciseMetricFields(n:string,reps:string,load:string,i:number,record:WeekRecord){
+export function exerciseMetricFields(n:string,reps:string,load:string,i:number,record:WeekRecord,holidayPreset=false){
  if(isCardioExercise(n))return cardioFields(i,record,reps,load);
- const shapePreset=load.startsWith('Descanso de ');
+ const shapePreset=holidayPreset || load.startsWith('Descanso de ');
  const parsed=splitSetsReps(reps,shapePreset);
  const saved=splitSetsReps(record['reps'+i]??reps,shapePreset);
  const sets=record['sets'+i]??saved.sets??parsed.sets;
  const only=cleanRepsOnly(record['repsOnly'+i]??saved.reps??parsed.reps);
  return '<div class="fields"><label>Séries<input type="number" min="1" max="30" inputmode="numeric" data-sets="'+i+'" value="'+escapeHTML(sets)+'" placeholder="3"></label>'+
  '<label>Repetições<input type="number" min="1" max="100" inputmode="numeric" data-reps="'+i+'" value="'+escapeHTML(only)+'" placeholder="12"></label>'+
- '<label>Carga<input inputmode="decimal" data-load="'+i+'" value="'+escapeHTML(record['load'+i]??(load.startsWith('Descanso de ') ? '' : load))+'" placeholder="Ex.: 40 kg"></label></div>'+
+ '<label>Carga<input inputmode="decimal" data-load="'+i+'" value="'+escapeHTML(record['load'+i]??(shapePreset ? '' : load))+'" placeholder="Ex.: 40 kg"></label></div>'+
  perSetFields(i,record,reps,shapePreset);
 }
 
@@ -82,6 +83,8 @@ function seriesButton(name:string,index:number,prescription:string){
 
 export function renderWeek() {
   const shape = shapeForWorkout(week,day);
+  const holiday=activeHolidayDay(data,week,day);
+  const planNote=holiday?.note ?? (week==='2026-12-14' && (day===1 || day===3) ? TRAINER_PROGRESSION : '');
   const guidance = shape ? shapeNutrition(shape) : undefined;
   const [name, defaultFocus] = DAYS[day];
   const specialFocus = ['','', 'Descanso · treino não realizado', 'Personal · musculação completa moderada', 'Pernas moderado + funcional 18h50', 'Superiores + core leve', 'Recuperação ativa · descanso se cansado'];
@@ -115,8 +118,8 @@ export function renderWeek() {
     '</div><section class="panel workout-heading"><div class="eyebrow">SEMANA DE '+escapeHTML(week)+'</div><p><button type="button" class="secondary" id="prev-week">← Semana anterior</button> <button type="button" class="secondary" id="next-week">Próxima semana →</button></p><div class="eyebrow">' + escapeHTML(shift(week,day)) + ' · ' +
     name.toUpperCase() +
     '</div><h2>' +
-    escapeHTML(shape?.title ?? displayedFocus) +
-    '</h2>'+(shape && guidance ? '<p>Shape 3D · '+escapeHTML(shape.location)+' · '+escapeHTML(shape.minutes)+'</p><p>'+escapeHTML(guidance.recovery)+'</p>' : '')+'<p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="secondary" data-go="corrida" type="button">Registrar corrida com foto e vídeo</button><button class="primary" data-focus-start type="button">Iniciar modo treino</button><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
+    escapeHTML(shape?.title ?? holiday?.title ?? displayedFocus) +
+    '</h2>'+(shape && guidance ? '<p>Shape 3D · '+escapeHTML(shape.location)+' · '+escapeHTML(shape.minutes)+'</p><p>'+escapeHTML(guidance.recovery)+'</p>' : '')+(planNote ? '<p>'+escapeHTML(planNote)+'</p>' : '')+'<p>Marque cada exercício, ajuste a carga e registre seu esforço.</p><div class="workout-toolbar"><button class="secondary" data-go="corrida" type="button">Registrar corrida com foto e vídeo</button><button class="primary" data-focus-start type="button">Iniciar modo treino</button><button class="secondary" data-go="inicio">← Voltar ao início</button><button class="secondary" data-go="produto">Planejar semana</button><button class="secondary" data-go="biblioteca">＋ Exercício</button><button class="primary" data-go="atividade">＋ Atividade neste dia</button></div><div class="progress">' +
     items.filter((_, i) => record['done' + i]).length +
     ' de ' +
     items.length +
@@ -131,11 +134,11 @@ export function renderWeek() {
           '><span>' +
           escapeHTML(n) +
           '</span></label>' + (shape ? (shapeReferences.includes(n) ? '<p class="footnote"><strong>Referência Shape 3D</strong> · registre carga, repetições e RIR com o mesmo equipamento por quatro semanas.</p>' : '')+'<p class="footnote">Meta: '+escapeHTML(reps)+'</p>'+
-            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : '') + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
+            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : holiday ? '<p class="footnote">'+escapeHTML(reps+' · '+load)+'</p>' : '') + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +
-          '<details class="workout-expand"><summary>Editar séries, carga e vídeos</summary>' + exerciseMetricFields(n,reps,load,i,record) + '<details><summary>▶ Demonstração e técnica</summary><p>Veja a execução e compare equipamento, postura e amplitude antes de treinar.</p><a target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercises">Biblioteca MuscleWiki com vídeos ↗</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(n+' execução correta exercício')+'">Buscar vídeo deste exercício ↗</a><p><small>Referências externas; confirme que o movimento corresponde ao aparelho utilizado.</small></p></details><div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' +
+          '<details class="workout-expand"><summary>Editar séries, carga e vídeos</summary>' + exerciseMetricFields(n,reps,load,i,record,!!holiday) + '<details><summary>▶ Demonstração e técnica</summary><p>Veja a execução e compare equipamento, postura e amplitude antes de treinar.</p><a target="_blank" rel="noopener noreferrer" href="https://musclewiki.com/exercises">Biblioteca MuscleWiki com vídeos ↗</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(n+' execução correta exercício')+'">Buscar vídeo deste exercício ↗</a><p><small>Referências externas; confirme que o movimento corresponde ao aparelho utilizado.</small></p></details><div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' +
           encodeURIComponent(n + ' exercício academia') +
           '">Imagens ↗</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' +
           encodeURIComponent(n + ' execução exercício') +
