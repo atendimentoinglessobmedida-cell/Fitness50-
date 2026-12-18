@@ -23,7 +23,7 @@ import { downloadBackup, restoreBackup, serializeBackup } from './backup';
 import {applyRecordedWeekToPlan,recordedLoadNumber} from './recordedPlan';
 import {buildSundayArmRun} from './sundayArmRun';
 import {FITNESS50_DEC14_PLAN} from './planDec14';
-import {activeHolidayDay, pendingHolidayDays} from './holidayPlan';
+import {activeHolidayDay, holidayAppliedKey, pendingHolidayDays} from './holidayPlan';
 
 export const DAYS: [string,string,WorkoutPlan[number]][] = [
   [
@@ -1240,7 +1240,7 @@ if(holidayChanges.length){
    }
    approved[d]=session.rows.map((row,index)=>makeRow(row[0],[...row],[],'holiday-2026-'+key+'-'+index,null));
   }
-  (data.holiday2026Applied??={})[key]=true;
+  (data.holiday2026Applied??={})[holidayAppliedKey(key)]=true;
  }
  save();
 }
