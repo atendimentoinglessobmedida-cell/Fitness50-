@@ -13,7 +13,7 @@ test('recesso começa em 20/12, quarta é recuperação e o plano vai até 06/01
  assert.match(days[3].session.title,/recuperação/);
  assert.equal(days[3].session.rows.length,0);
  assert.match(days[6].session.note,/Sem teste de aumento/);
- assert.match(HOLIDAY_WEEKS['2027-01-04'][1].note,/Sem sessão com o personal/);
+ assert.match(HOLIDAY_WEEKS['2027-01-04'][1].title,/Retorno ao personal/);
  assert.deepEqual(Object.entries(HOLIDAY_WEEKS['2026-12-28']).filter(([,s])=>s.title.startsWith('Academia')).map(([d])=>d),['0','2','5']);
  assert.ok(days.every(({session})=>!session.rows.some(row=>row.some(field=>/\b\d+\s*kg\b/.test(field)))));
 });
@@ -36,4 +36,15 @@ test('atualiza o plano anterior sem substituir registro ou rascunho',()=>{
  assert.ok(!pendingHolidayDays(old,key=>key===k2).some(x=>x.key===k2));
  assert.ok(!pendingHolidayDays({...old,weeks:{'2026-12-21':{2:{savedAt:'2026-12-23'}}}},()=>false).some(x=>x.key===k));
  assert.match(activeHolidayDay({holiday2026Applied:{[k+':r2']:true}},'2026-12-21',2)?.title??'',/recuperação/);
+});
+
+test('reaplica somente 04–06/01 sem apagar registro ou rascunho',()=>{
+ const week='2027-01-04', key=week+':1';
+ const old={holiday2026Applied:{[week+':0']:true,[key]:true,[week+':2']:true}};
+ assert.deepEqual(pendingHolidayDays(old,()=>false).filter(x=>x.week===week).map(x=>x.day),[0,1,2]);
+ assert.ok(!pendingHolidayDays(old,k=>k===key).some(x=>x.key===key));
+ assert.ok(!pendingHolidayDays({...old,weeks:{[week]:{1:{savedAt:'2027-01-05'}}}},()=>false).some(x=>x.key===key));
+ assert.match(activeHolidayDay({holiday2026Applied:{[key+':r2']:true}},week,1)?.title??'',/Retorno ao personal/);
+ assert.equal(HOLIDAY_WEEKS[week][1].rows.length,0);
+ assert.match(HOLIDAY_WEEKS[week][2].title,/Recuperação/);
 });
