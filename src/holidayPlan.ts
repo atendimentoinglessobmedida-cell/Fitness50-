@@ -24,14 +24,14 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
    ['Prancha lateral','2×20–30 s por lado','Peso corporal'],
   ]},
   1:rest('Recesso · recuperação','Descanso ou caminhada leve. Sem sessão com o personal.'),
-  2:{title:'Volta à academia · inferiores',note:'Na primeira sessão da volta, mantenha as últimas cargas bem executadas. Sem teste de aumento.',rows:leg(normal)},
+  2:rest('Retorno do recesso · recuperação','Na volta à tarde, caminhada leve ou mobilidade opcional. Sem treino obrigatório.'),
   3:rest('Véspera de Natal · descanso','Caminhada leve opcional.'),
   4:rest('Natal · descanso','Caminhada leve opcional. Não compense o treino.'),
-  5:rest('Recuperação · livre','Caminhada ou mobilidade leve, se quiser.'),
+  5:{title:'Volta à academia · corpo inteiro leve',note:'Sessão curta com cargas confortáveis. Sem teste de aumento.',rows:[['Leg press','2×10–12',light],['Supino máquina','2×10–12',light],['Remada sentada máquina','2×10–12',light]]},
   6:run(),
  },
  '2026-12-28': {
-  0:{title:'Academia · inferiores',note:GYM_PROGRESSION,rows:leg(normal)},
+  0:{title:'Academia · inferiores',note:'Se a corrida de domingo deixou as pernas doloridas, reduza ou adie a sessão. '+GYM_PROGRESSION,rows:leg(normal)},
   1:rest('Descanso ou caminhada','Sem sessão com o personal.'),
   2:{title:'Academia · superiores',note:GYM_PROGRESSION,rows:[
    ['Supino máquina','3×8–12',normal],['Puxada alta máquina','3×8–12',normal],
@@ -45,18 +45,26 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
   ]},
   6:run(),
  },
+ '2027-01-04': {
+  0:{title:'Academia · inferiores',note:'Use cargas conhecidas, sem buscar recordes.',rows:leg(normal)},
+  1:rest('Descanso ou caminhada','Sem sessão com o personal neste dia.'),
+  2:rest('Recuperação · retorno à rotina','Caminhada ou mobilidade leve, se quiser. Confirme separadamente a primeira aula com o personal.'),
+ },
 };
 
+export function holidayAppliedKey(key:string){
+ return key==='2026-12-21:2'||key==='2026-12-21:5' ? key+':r2' : key;
+}
 export const holidayKey = (week:string,day:number) => week+':'+day;
 export function activeHolidayDay(state:Pick<FitnessState,'holiday2026Applied'>,week:string,day:number) {
- return state.holiday2026Applied?.[holidayKey(week,day)] === true ? HOLIDAY_WEEKS[week]?.[day] : undefined;
+ return state.holiday2026Applied?.[holidayAppliedKey(holidayKey(week,day))] === true ? HOLIDAY_WEEKS[week]?.[day] : undefined;
 }
 export function pendingHolidayDays(state:Partial<FitnessState>, hasDraft:(key:string)=>boolean) {
  return Object.entries(HOLIDAY_WEEKS).flatMap(([week,days])=>Object.entries(days).flatMap(([index,session])=>{
   const day=Number(index), key=holidayKey(week,day);
   const record=state.weeks?.[week]?.[day];
   const series=Object.values(state.productV2?.series??{}).some(set=>set.week===week&&set.day===day);
-  return !session || state.holiday2026Applied?.[key] || (record && Object.keys(record).length) || series || hasDraft(key)
+  return !session || state.holiday2026Applied?.[holidayAppliedKey(key)] || (record && Object.keys(record).length) || series || hasDraft(key)
    ? [] : [{week,day,key,session}];
  }));
 }
