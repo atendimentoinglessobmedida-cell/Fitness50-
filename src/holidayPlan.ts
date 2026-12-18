@@ -46,13 +46,14 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
   6:run(),
  },
  '2027-01-04': {
-  0:{title:'Academia · inferiores',note:'Use cargas conhecidas, sem buscar recordes.',rows:leg(normal)},
-  1:rest('Descanso ou caminhada','Sem sessão com o personal neste dia.'),
-  2:rest('Recuperação · retorno à rotina','Caminhada ou mobilidade leve, se quiser. Confirme separadamente a primeira aula com o personal.'),
+  0:{title:'Academia · inferiores',note:'Com o personal amanhã, mantenha a sessão leve. Se ele planejar pernas, prefira caminhada ou mobilidade hoje.',rows:[['Leg press','2×10–12',light],['Flexora sentada','2×10–12',light],['Hip thrust na máquina','2×10–12',light]]},
+  1:rest('Retorno ao personal','Siga o treino definido pelo personal. Retome com técnica e cargas confortáveis, sem tentar compensar o recesso.'),
+  2:rest('Recuperação · retorno à rotina','Caminhada ou mobilidade leve, se quiser. Descanse se sentir cansaço do treino anterior.'),
  },
 };
 
 export function holidayAppliedKey(key:string){
+ if(/^2027-01-04:[012]$/.test(key)) return key+':r2';
  return key==='2026-12-21:2'||key==='2026-12-21:5' ? key+':r2' : key;
 }
 export const holidayKey = (week:string,day:number) => week+':'+day;
