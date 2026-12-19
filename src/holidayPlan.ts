@@ -1,3 +1,4 @@
+import {shapeDay,weeklyDate} from './shape3d.ts';
 import type {ExerciseRow, FitnessState} from './model';
 
 type HolidayDay = {title:string; note:string; rows:ExerciseRow[]};
@@ -14,6 +15,10 @@ const leg = (note:string):ExerciseRow[] => [
 const run = ():HolidayDay => ({title:'5 km confortáveis · opcional',
  note:'Se estiver recuperado, corra em ritmo de conversa. Se as pernas estiverem pesadas, caminhe ou descanse.',
  rows:[['Corrida leve ou caminhada','Até 5 km','Ritmo confortável; sem tiros ou meta de tempo.']]});
+function beachWeek(day:number,note:string):HolidayDay {
+ const plan=shapeDay(weeklyDate('2026-12-21',day),day)!;
+ return {title:plan.title,note,rows:plan.rows.map(row=>[...row])};
+}
 export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
  '2026-12-14': {
   5:{title:'Braços e costas · stiff e abdominal',note:'Mantenha a carga confortável. Stiff é opcional: só faça se o joelho não incomodar. Sem agachamento ou corrida.',rows:[
@@ -29,18 +34,13 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
   6:rest('Recesso · descanso','Caminhada leve opcional. Não há treino para repor.'),
  },
  '2026-12-21': {
-  0:{title:'Corpo inteiro sem equipamento',note:'Cerca de 20 minutos. Faça as séries com controle, sem buscar a falha.',rows:[
-   ['Agachamento livre','2×10–15','Peso corporal'],
-   ['Flexão na parede ou no chão','2×8–12','Peso corporal; escolha a versão que controla'],
-   ['Ponte de glúteos','2×12–15','Peso corporal'],
-   ['Prancha lateral','2×20–30 s por lado','Peso corporal'],
-  ]},
-  1:rest('Recesso · recuperação','Descanso ou caminhada leve. Sem sessão com o personal.'),
-  2:rest('Retorno do recesso · recuperação','Na volta à tarde, caminhada leve ou mobilidade opcional. Sem treino obrigatório.'),
-  3:rest('Véspera de Natal · descanso','Caminhada leve opcional.'),
-  4:rest('Natal · descanso','Caminhada leve opcional. Não compense o treino.'),
-  5:{title:'Volta à academia · corpo inteiro leve',note:'Sessão curta com cargas confortáveis. Sem teste de aumento.',rows:[['Leg press','2×10–12',light],['Supino máquina','2×10–12',light],['Remada sentada máquina','2×10–12',light]]},
-  6:run(),
+  0:beachWeek(0,'Praia · 35 min. Corra em piso firme e plano. Se necessário, caminhe.'),
+  1:beachWeek(1,'Praia · 30 min. Peso corporal, sem saltos.'),
+  2:beachWeek(2,'Praia · 30 min. Alterne trote leve e caminhada.'),
+  3:beachWeek(3,'Academia · inferiores e core. '+normal),
+  4:rest('Natal · descanso','Caminhada leve opcional.'),
+  5:beachWeek(5,'Academia · superiores. '+normal),
+  6:rest('Descanso ou caminhada','Caminhada leve opcional.'),
  },
  '2026-12-28': {
   0:{title:'Academia · inferiores',note:'Se a corrida de domingo deixou as pernas doloridas, reduza ou adie a sessão. '+GYM_PROGRESSION,rows:leg(normal)},
@@ -67,7 +67,7 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
 export function holidayAppliedKey(key:string){
  if(key==='2026-12-14:5') return key+':r3';
  if(/^2027-01-04:[012]$/.test(key)) return key+':r2';
- return key==='2026-12-21:2'||key==='2026-12-21:5' ? key+':r2' : key;
+ return /^2026-12-21:[012356]$/.test(key) ? key+':praia' : key;
 }
 export const holidayKey = (week:string,day:number) => week+':'+day;
 export function activeHolidayDay(state:Pick<FitnessState,'holiday2026Applied'>,week:string,day:number) {
