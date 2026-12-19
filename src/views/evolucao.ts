@@ -1,3 +1,5 @@
+import {buildTrainingHistory, summarizePerformance} from '../performance';
+import {downloadBackup} from '../backup';
 import {weeklySummary} from '../shape3d';
 import {savedLesson} from '../treadmill';
 import { $, DAYS, data, escapeHTML, monday, shift, week } from '../main';
@@ -47,9 +49,35 @@ export function renderHistory() {
 
 export function miniChart(rows:{label:string;value:string|number}[],title:string){const max=Math.max(1,...rows.map(x=>Number(x.value)||0));return '<section class="panel"><h3>'+escapeHTML(title)+'</h3>'+rows.map(x=>'<div class="chart-row"><small>'+escapeHTML(x.label)+'</small><div class="chart-track"><span style="width:'+Math.max(2,100*(Number(x.value)||0)/max)+'%"></span></div><b>'+escapeHTML(x.value)+'</b></div>').join('')+'</section>';}
 
+function performancePanel(history:ReturnType<typeof buildTrainingHistory>) {
+ const p=summarizePerformance(history);
+ const pt=(n:number)=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
+ const date=(d:string)=>d.split('-').reverse().join('/');
+ const count='<p><b>'+p.days+'</b> dias com registros'+(p.start&&p.end?' · '+date(p.start)+' a '+date(p.end):'')+'</p>';
+ const cadence='<p>Últimos 28 dias: <b>'+p.recentDays+'</b> dias com atividade.'+
+  (p.completePeriods?' Nos 28 dias anteriores: <b>'+p.previousDays+'</b>.':' O histórico não cobre os dois períodos completos.')+'</p>';
+ const strength=p.comparisons.length?'<ul>'+p.comparisons.slice(0,6).map(x=>'<li><b>'+escapeHTML(x.name)+'</b> · '+x.reps+' reps: '+pt(x.before)+' → '+pt(x.after)+' kg ('+date(x.start)+' → '+date(x.end)+')</li>').join('')+'</ul>':'<p>Ainda não há duas datas com carga registrada e o mesmo número de repetições em um mesmo exercício.</p>';
+ const groups=p.groups.length?'<p>Séries por grupo, últimos 28 dias: '+p.groups.map(([g,n])=>escapeHTML(g)+' '+n).join(' · ')+'.</p>':'';
+ const pace=(minutes:number,km:number)=>{const total=Math.round(60*minutes/km);return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
+ const runs=p.measuredRuns.length?'<ul>'+p.measuredRuns.slice(-3).reverse().map(r=>'<li>'+date(r.date)+' · '+pt(r.km!)+' km em '+pt(r.minutes!)+' min · '+pace(r.minutes!,r.km!)+' min/km</li>').join('')+'</ul>':'<p>Sem corridas com tempo e distância juntos.</p>';
+ const focus=!p.comparisons.length?'Escolha dois exercícios de referência e registre as séries no mesmo equipamento, com carga, repetições e esforço.':
+   p.setCount>p.withEffort?'Registre o esforço nas séries de referência para distinguir mais carga de mais esforço.':
+   'Mantenha exercícios de referência no mesmo equipamento; compare a carga com as mesmas repetições e esforço parecido.';
+ return '<section class="panel"><h2>Seu desempenho</h2>'+count+cadence+
+  '<details open><summary><strong>Força e equilíbrio do treino</strong></summary>'+strength+groups+
+  '<p>'+p.setCount+' séries salvas individualmente; '+p.withEffort+' com esforço registrado. Resumos antigos contam na frequência, não como carga confirmada. Grupo com poucas séries registradas pode indicar falta de dados, não fraqueza.</p></details>'+
+  '<details><summary><strong>Corrida · '+p.measuredRuns.length+' de '+p.totalRuns+' com tempo e distância</strong></summary>'+runs+
+  '<p>Compare sessões com percurso, inclinação e esforço parecidos.</p></details>'+
+  '<h3>Onde focar</h3><p>'+focus+'</p>'+
+  '<button type="button" class="secondary" id="export-performance">Exportar histórico de treino (JSON)</button>'+
+  '<p class="footnote">O arquivo inclui datas, modalidades, séries e corridas deste aparelho, sem exames, medidas corporais, perfil ou observações livres. Nada é enviado automaticamente.</p></section>';
+}
+
 export function renderProgress() {
+  const today=new Date();
+ const history=buildTrainingHistory(data,shift(monday(today),(today.getDay()+6)%7));
   const entries=Object.values(data.weeks||{}).flatMap(w=>Object.values(w)).filter(r=>r?.savedAt);
-  const all=unifiedActivities(),weeks:Record<string,Activity[]>={};all.forEach(x=>{const w=monday(new Date(x.date+'T12:00:00'));(weeks[w]||=[]).push(x)});const keys=Object.keys(weeks).sort().slice(-8);const count=keys.map(w=>({label:w.slice(5),value:weeks[w].length}));const distance=keys.map(w=>({label:w.slice(5),value:weeks[w].filter(x=>/corrida/i.test(x.name+' '+x.type)).reduce((sum,x)=>sum+(Number('distance' in x.details ? x.details.distance : 0)||0),0).toFixed(1)}));const m=(data.healthTracking||[]).filter(x=>x.category==='Medidas'&&/peso|cintura/i.test(x.name));const name=m.at(-1)?.name;const mr=m.filter(x=>x.name===name).slice(-8).map(x=>({label:x.date.slice(5),value:Number(x.value)||0}));$('#content').innerHTML=miniChart(count,'Atividades por semana')+miniChart(distance,'Corrida · km por semana')+(mr.length?miniChart(mr,'Evolução de '+name):'')+'<section class="panel"><h2>Minha evolução</h2><div class="stats"><div><strong>' +
+  const all=unifiedActivities(),weeks:Record<string,Activity[]>={};all.forEach(x=>{const w=monday(new Date(x.date+'T12:00:00'));(weeks[w]||=[]).push(x)});const keys=Object.keys(weeks).sort().slice(-8);const count=keys.map(w=>({label:w.slice(5),value:weeks[w].length}));const distance=keys.map(w=>({label:w.slice(5),value:weeks[w].filter(x=>/corrida/i.test(x.name+' '+x.type)).reduce((sum,x)=>sum+(Number('distance' in x.details ? x.details.distance : 0)||0),0).toFixed(1)}));const m=(data.healthTracking||[]).filter(x=>x.category==='Medidas'&&/peso|cintura/i.test(x.name));const name=m.at(-1)?.name;const mr=m.filter(x=>x.name===name).slice(-8).map(x=>({label:x.date.slice(5),value:Number(x.value)||0}));$('#content').innerHTML=performancePanel(history)+miniChart(count,'Atividades por semana')+miniChart(distance,'Corrida · km por semana')+(mr.length?miniChart(mr,'Evolução de '+name):'')+'<section class="panel"><h2>Minha evolução</h2><div class="stats"><div><strong>' +
     entries.length +
     '</strong><span>treinos registrados</span></div><div><strong>' +
     entries.reduce((s, r) => s + (Number(r.duration) || 0), 0) +
@@ -58,6 +86,7 @@ export function renderProgress() {
     '"></label><label>Peso (kg)<input id="weight" type="number" step="0.1" value="' +
     escapeHTML(data.weight ?? 90) +
     '"></label><button class="primary" id="save-measures">Salvar medidas</button><p class="footnote">Referências iniciais: 92 cm de cintura e 90 kg. Seus dados ficam somente neste navegador. Exporte uma cópia regularmente.</p></section>';
+  document.getElementById('export-performance')?.addEventListener('click',()=>downloadBackup(JSON.stringify(history,null,2),'fitness50-historico-de-treino.json'));
 }
 
 export function shapeWeeklyReport() {
