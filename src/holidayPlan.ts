@@ -15,7 +15,14 @@ const run = ():HolidayDay => ({title:'5 km confortáveis · opcional',
  note:'Se estiver recuperado, corra em ritmo de conversa. Se as pernas estiverem pesadas, caminhe ou descanse.',
  rows:[['Corrida leve ou caminhada','Até 5 km','Ritmo confortável; sem tiros ou meta de tempo.']]});
 export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
- '2026-12-14': {6:rest('Recesso · descanso','Caminhada leve opcional. Não há treino para repor.')},
+ '2026-12-14': {
+  5:{title:'Braços · sessão leve',note:'Prefira exercícios sentados ou com apoio. Hoje, sem agachamento, treino de pernas ou corrida.',rows:[
+   ['Rosca Scott','2×10–12',light],
+   ['Rosca martelo sentada','2×10–12',light],
+   ['Tríceps na máquina ou na polia com apoio','2×10–12',light],
+  ]},
+  6:rest('Recesso · descanso','Caminhada leve opcional. Não há treino para repor.'),
+ },
  '2026-12-21': {
   0:{title:'Corpo inteiro sem equipamento',note:'Cerca de 20 minutos. Faça as séries com controle, sem buscar a falha.',rows:[
    ['Agachamento livre','2×10–15','Peso corporal'],
