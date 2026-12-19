@@ -6,7 +6,13 @@ import type {FitnessState} from '../src/model.ts';
 const data = () => ({weeks:{},weekPlans:{},extraActivities:[],healthTracking:[]} as unknown as FitnessState);
 
 test('calendário especial mantém a data e o ambiente e ignora os dias já salvos',()=>{
-  assert.equal(shapeDay('2026-12-24',3)?.location,'Casa');
+  assert.equal(shapeDay('2026-12-24',3)?.location,'Academia');
+  assert.equal(shapeDay('2026-12-20',6)?.rows.length,0);
+  for(let i=0;i<3;i++){
+    const day=shapeDay('2026-12-'+(21+i),i);
+    assert.equal(day?.location,'Litoral');
+    assert.ok(day?.rows.some(([name])=>/Prancha|Dead bug/.test(name)));
+  }
   assert.equal(shapeDay('2026-12-20',6)?.location,'Litoral');
   assert.equal(shapeDay('2027-01-05',1)?.location,'Personal');
   assert.equal(shapeDay('2026-11-29',6),undefined);
