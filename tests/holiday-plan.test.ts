@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {activeHolidayDay, HOLIDAY_WEEKS, pendingHolidayDays} from '../src/holidayPlan.ts';
 
 test('recesso começa em 20/12, quarta é recuperação e o plano vai até 06/01',()=>{
- const days=pendingHolidayDays({},()=>false);
+ const days=pendingHolidayDays({},()=>false).filter(x=>x.key!=='2026-12-14:5');
  assert.equal(days.length,18);
  const dates=days.map(({week,day})=>new Date(Date.parse(week+'T00:00:00Z')+day*86400000).toISOString().slice(0,10));
  assert.equal(dates[0],'2026-12-20');
@@ -47,4 +47,16 @@ test('reaplica somente 04–06/01 sem apagar registro ou rascunho',()=>{
  assert.match(activeHolidayDay({holiday2026Applied:{[key+':r2']:true}},week,1)?.title??'',/Retorno ao personal/);
  assert.equal(HOLIDAY_WEEKS[week][1].rows.length,0);
  assert.match(HOLIDAY_WEEKS[week][2].title,/Recuperação/);
+});
+
+test('19/12 tem treino leve de braços, sem alterar dias vizinhos nem substituir registros',()=>{
+ const week='2026-12-14',key=week+':5';
+ const day=pendingHolidayDays({},()=>false).find(x=>x.key===key);
+ assert.match(day?.session.title??'',/Braços/);
+ assert.deepEqual(day?.session.rows.map(row=>row[0]),['Rosca Scott','Rosca martelo sentada','Tríceps na máquina ou na polia com apoio']);
+ assert.ok(day?.session.rows.every(row=>row[1]==='2×10–12'));
+ assert.equal(HOLIDAY_WEEKS[week][4],undefined);
+ assert.match(HOLIDAY_WEEKS[week][6]?.title??'',/descanso/);
+ assert.ok(!pendingHolidayDays({weeks:{[week]:{5:{done0:true}}}},()=>false).some(x=>x.key===key));
+ assert.ok(!pendingHolidayDays({},k=>k===key).some(x=>x.key===key));
 });
