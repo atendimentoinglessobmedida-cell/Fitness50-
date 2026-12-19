@@ -26,7 +26,25 @@ const usedName=(value:unknown)=>typeof value==='string'?value.trim().slice(0,120
 const effort=(x:unknown,min:number,max:number)=>{
  const n=cleanNum(x);return n!==null&&n>=min&&n<=max?n:null;
 };
-type Workout={date:string;type:string;minutes:number|null;effort:number|null;checkedExercises:number; legacyRows:{exerciseFromSavedPlan:string|null;reps:string|null;kg:number|null}[]};
+
+function legacyLoad(raw:unknown) {
+ const source=typeof raw==='number'?String(raw):typeof raw==='string'?raw.trim().toLowerCase():'';
+ const m=source.replace(/;\s*editável\s*$/i,'').match(/^(\d+(?:[.,]\d+)?)\s*(kg)?\s*(\/\s*lado|cada(?:\s+lado)?|por\s+lado|total|na mesma máquina)?\s*(\+\s*máquina)?$/i);
+ if(!m)return null;
+ const amount=cleanNum(m[1]);
+ if(!amount||(!m[2]&&(m[3]||m[4])))return null;
+ const perSide=!!m[3]&&/lado|cada/.test(m[3]);
+ if(m[4]&&!perSide)return null;
+ const basis=perSide?(m[4]?'kg por lado + máquina':'kg por lado'):m[3]==='total'?'kg no total':m[2]?'kg indicados':'unidade não indicada';
+ return {amount,basis};
+}
+function legacyRepetitions(raw:unknown) {
+ const m=(typeof raw==='string'||typeof raw==='number'?String(raw).trim():'').match(/^(?:(\d+)\s*[×x]\s*)?(\d+)$/i);
+ if(!m||Number(m[2])<1||Number(m[2])>30)return null;
+ return Number(m[2]);
+}
+
+type Workout={date:string;type:string;minutes:number|null;effort:number|null;checkedExercises:number; legacyRows:{exerciseFromSavedPlan:string|null;reps:string|null;kg:number|null;basis?:string;source?:'ficha'|'extra'}[]};
 type Run={date:string;minutes:number|null;km:number|null;source:'Treino salvo'|'Atividade extra'|'Desafio antigo';effort?:number};
 type SetRow={date:string;name:string;reps:number|null;kg:number|null;rir:number|null;rpe:number|null};
 
@@ -56,12 +74,16 @@ export function buildTrainingHistory(data:Partial<FitnessState>,today:string) {
    if(!isPast(date)||!r?.savedAt)continue;
    const type=activityLabel(r.activityType);
    const doneRows=Object.entries(r).filter(([key,value])=>/^done\d+$/.test(key)&&value===true);
-   const load=(x:unknown)=>typeof x==='string'?cleanNum(x.replace(/\s*kg$/i,'')):cleanNum(x);
    const reps=(x:unknown)=>typeof x==='string'&&/^\d+(?:\s*[×x]\s*\d+)?$/i.test(x.trim())?x.trim():null;
-   const legacyRows=runName.test(type)?[]:doneRows.map(([key])=>{
+   const restoredPlan=typeof r.notes==='string'&&/treino (originalmente )?planejado para sábado realizado na sexta-feira/i.test(r.notes);
+   const legacyRows:Workout['legacyRows']=runName.test(type)||restoredPlan?[]:doneRows.map(([key])=>{
     const i=Number(key.slice(4));
-    return {exerciseFromSavedPlan:usedName(data.weekPlans?.[week]?.[Number(index)]?.[i]?.[0])||null,reps:reps(r['reps'+i]),kg:load(r['load'+i])};
+    return {exerciseFromSavedPlan:usedName(data.weekPlans?.[week]?.[Number(index)]?.[i]?.[0])||null,reps:reps(r['reps'+i]),kg:legacyLoad(r['load'+i])?.amount??null,basis:legacyLoad(r['load'+i])?.basis,source:'ficha' as const};
    });
+   if(!runName.test(type))for(const e of r.extras??[]){
+    const name=usedName(e?.name),m=legacyLoad(e?.load);
+    if(name&&!runName.test(name)) legacyRows.push({exerciseFromSavedPlan:name,reps:reps(e?.reps),kg:m?.amount??null,basis:m?.basis,source:'extra'});
+   }
    workouts.push({date,type,minutes:cleanNum(r.duration),effort:effort(r.effort,1,10),checkedExercises:doneRows.length,legacyRows});
    if(type==='Corrida')addRun({date,minutes:cleanNum(r.duration),km:cleanNum(r.distance),source:'Treino salvo',...(effort(r.effort,1,10)!==null?{effort:effort(r.effort,1,10)!}:{})});
   }
@@ -114,6 +136,28 @@ export function summarizePerformance(history:ReturnType<typeof buildTrainingHist
   if(!prev||end>prev.end||(end===prev.end&&start>prev.start))best.set(key,{name,reps,before:points.get(start)!,after:points.get(end)!,start,end,n});
  }
  const comparisons=[...best.values()].sort((a,b)=>b.end.localeCompare(a.end)||a.name.localeCompare(b.name));
+
+ const historical=new Map<string,{name:string;reps:number;basis:string;points:Map<string,Set<number>>}>();
+ for(const w of history.workouts) for(const row of w.legacyRows){
+  const name=row.exerciseFromSavedPlan,reps=legacyRepetitions(row.reps),basis=row.basis;
+  if(!name||!reps||!row.kg||!basis)continue;
+  const key=normalizeExercise(name)+':'+reps+':'+basis;
+  const entry=historical.get(key)??{name,reps,basis,points:new Map<string,Set<number>>()};
+  const values=entry.points.get(w.date)??new Set<number>(); values.add(row.kg); entry.points.set(w.date,values);
+  historical.set(key,entry);
+ }
+ const provisionalBest=new Map<string,{name:string;reps:number;basis:string;before:number;after:number;start:string;end:string;n:number}>();
+ for(const {name,reps,basis,points} of historical.values()){
+  const dates=[...points].filter(([,loads])=>loads.size===1).map(([date])=>date).sort();
+  if(dates.length<2)continue;
+  const start=dates[0],end=dates.at(-1)!;
+  const row={name,reps,basis,before:[...points.get(start)!][0],after:[...points.get(end)!][0],start,end,n:dates.length};
+  const key=normalizeExercise(name),prior=provisionalBest.get(key);
+  if(!prior||(prior.basis==='unidade não indicada'&&basis!=='unidade não indicada')||
+     ((prior.basis==='unidade não indicada')===(basis==='unidade não indicada')&&(row.end>prior.end||(row.end===prior.end&&row.n>prior.n))))provisionalBest.set(key,row);
+ }
+ const legacyComparisons=[...provisionalBest.values()].sort((a,b)=>Number(b.before!==b.after)-Number(a.before!==a.after)||Number(b.basis!=='unidade não indicada')-Number(a.basis!=='unidade não indicada')||b.n-a.n||b.end.localeCompare(a.end));
+
  const measuredRuns=history.runs.filter(r=>r.minutes&&r.km);
  return {
   start:days[0]??null,end:days.at(-1)??null,days:days.length,
@@ -121,7 +165,8 @@ export function summarizePerformance(history:ReturnType<typeof buildTrainingHist
   previousDays:days.filter(x=>x>=previousStart&&x<recentStart).length,
   completePeriods:days.length>0&&days[0]<=previousStart,
   setCount:history.strengthSets.length,withEffort:history.strengthSets.filter(x=>x.rir!==null||x.rpe!==null).length,
-  totalRuns:history.runs.length,measuredRuns,comparisons,
+  totalRuns:history.runs.length,measuredRuns,comparisons,legacyComparisons,
+  setsComparable:history.strengthSets.filter(s=>s.kg!==null&&s.reps!==null).length,
   groups:[...groupCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
  };
 }
