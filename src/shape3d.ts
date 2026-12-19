@@ -38,9 +38,6 @@ const aerobicCore = {...aerobic,title:'Corrida aeróbica e core',minutes:'40–5
 const functional = strength('Funcional com peso corporal','Litoral',[
   row('Flexão inclinada','2×8–12',60),row('Agachamento livre','2×10–12',60),row('Afundo com apoio','2×8 por perna',60),row('Prancha','2×20–30 s',60),
 ],'30 min');
-const home = strength('Superiores com halteres','Casa',[
-  row('Supino no chão com halteres','2×8–12',120),row('Remada unilateral','2×8–12'),row('Elevação lateral','2×12–15',60),row('Rosca direta','2×10–12',60),
-],'35 min');
 const off = cardio('Descanso ou caminhada','Casa','Até 20 min','Caminhada leve opcional.','recovery');
 // Treino adaptado do vídeo enviado em 12/12/2026. O vídeo reúne quatro
 // movimentos de costas e dois de bíceps; mantemos um único exercício de
@@ -61,11 +58,25 @@ export const VIDEO_BACK_ARMS_DEC19_ROWS: ExerciseRow[] = [
 const videoBackArms = strength('Costas e braços · treino do vídeo','Academia',VIDEO_BACK_ARMS_DEC19_ROWS,'65–75 min');
 const special: Record<string,Day> = {
   '2026-12-19':videoBackArms,
-  '2026-12-20':cardio('Corrida leve ou caminhada','Litoral','35 min','Ritmo conversável.'),
-  '2026-12-21':functional,
-  '2026-12-22':cardio('Corrida leve ou caminhada','Litoral','30 min','Ritmo conversável.'),
-  '2026-12-23':functional,
-  '2026-12-24':home,'2026-12-25':off,'2026-12-26':upper,'2026-12-27':aerobic,
+  '2026-12-20':{title:'Descanso',location:'Litoral',minutes:'0 min',kind:'recovery',rows:[]},
+  '2026-12-21':{...cardio('Corrida leve e core','Litoral','35 min',''),rows:[
+    ['Caminhada','5 min','Piso firme e plano'],
+    ['Corrida leve','20 min','Ritmo de conversa, sem tiros'],
+    ['Caminhada leve','3 min','Desacelere aos poucos'],
+    row('Dead bug','2×10 por lado',45),row('Prancha lateral','2×25 s por lado',45),
+  ]},
+  '2026-12-22':{...functional,title:'Funcional e core sem equipamentos',rows:[
+    ['Caminhada e mobilidade','5 min','Aquecimento leve'],
+    row('Flexão de braços','2×8–12',60),...functional.rows.slice(1,2),
+    row('Ponte de glúteos','2×12',60),row('Bird dog','2×10 por lado',45),row('Prancha','2×30 s',45),
+  ]},
+  '2026-12-23':{...cardio('Trote e core leve','Litoral','30 min',''),rows:[
+    ['Caminhada','5 min','Piso firme e plano'],
+    ['Trote alternado','5×3 min','2 min de trote confortável + 1 min de caminhada'],
+    ['Caminhada leve','5 min','Desacelere'],
+    row('Dead bug','2×8 por lado',45),
+  ]},
+  '2026-12-24':lower,'2026-12-25':off,'2026-12-26':upper,'2026-12-27':off,
   '2026-12-28':lower,'2026-12-29':upper,'2026-12-30':recovery,
   '2026-12-31':{...personalLower,title:'Inferiores',location:'Academia'},
   '2027-01-01':off,'2027-01-02':upper,'2027-01-03':aerobicCore,'2027-01-04':lower,'2027-01-05':personalUpper,
