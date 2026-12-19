@@ -2,17 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {activeHolidayDay, HOLIDAY_WEEKS, pendingHolidayDays} from '../src/holidayPlan.ts';
 
-test('recesso começa em 20/12, quarta é recuperação e o plano vai até 06/01',()=>{
+test('recesso começa em 20/12, praia até quarta e o plano vai até 06/01',()=>{
  const days=pendingHolidayDays({},()=>false).filter(x=>x.key!=='2026-12-14:5');
  assert.equal(days.length,18);
  const dates=days.map(({week,day})=>new Date(Date.parse(week+'T00:00:00Z')+day*86400000).toISOString().slice(0,10));
  assert.equal(dates[0],'2026-12-20');
  assert.equal(dates.at(-1),'2027-01-06');
- const trip=days.slice(0,3);
- assert.deepEqual(trip.map(({session})=>session.rows.length),[0,4,0]);
- assert.match(days[3].session.title,/recuperação/);
- assert.equal(days[3].session.rows.length,0);
- assert.match(days[6].session.note,/Sem teste de aumento/);
+ assert.equal(days[0].session.rows.length,0);
+ for(const {session} of days.slice(1,4)){
+  assert.match(session.note,/Praia/);
+  assert.ok(session.rows.some(([name])=>/Dead bug|Prancha/.test(name)));
+ }
+ assert.match(days[4].session.note,/Academia · inferiores/);
+ assert.match(days[6].session.note,/Academia · superiores/);
  assert.match(HOLIDAY_WEEKS['2027-01-04'][1].title,/Retorno ao personal/);
  assert.deepEqual(Object.entries(HOLIDAY_WEEKS['2026-12-28']).filter(([,s])=>s.title.startsWith('Academia')).map(([d])=>d),['0','2','5']);
  assert.ok(days.every(({session})=>!session.rows.some(row=>row.some(field=>/\b\d+\s*kg\b/.test(field)))));
@@ -35,7 +37,7 @@ test('atualiza o plano anterior sem substituir registro ou rascunho',()=>{
  assert.ok(pendingHolidayDays(old,()=>false).some(x=>x.key===k));
  assert.ok(!pendingHolidayDays(old,key=>key===k2).some(x=>x.key===k2));
  assert.ok(!pendingHolidayDays({...old,weeks:{'2026-12-21':{2:{savedAt:'2026-12-23'}}}},()=>false).some(x=>x.key===k));
- assert.match(activeHolidayDay({holiday2026Applied:{[k+':r2']:true}},'2026-12-21',2)?.title??'',/recuperação/);
+ assert.match(activeHolidayDay({holiday2026Applied:{[k+':praia']:true}},'2026-12-21',2)?.title??'',/Trote/);
 });
 
 test('reaplica somente 04–06/01 sem apagar registro ou rascunho',()=>{
