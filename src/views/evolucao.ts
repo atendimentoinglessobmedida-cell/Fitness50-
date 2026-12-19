@@ -59,13 +59,14 @@ function performancePanel(history:ReturnType<typeof buildTrainingHistory>) {
  const strength=p.comparisons.length?'<ul>'+p.comparisons.slice(0,6).map(x=>'<li><b>'+escapeHTML(x.name)+'</b> · '+x.reps+' reps: '+pt(x.before)+' → '+pt(x.after)+' kg ('+date(x.start)+' → '+date(x.end)+')</li>').join('')+'</ul>':'<p>Ainda não há duas datas com carga registrada e o mesmo número de repetições em um mesmo exercício.</p>';
  const groups=p.groups.length?'<p>Séries por grupo, últimos 28 dias: '+p.groups.map(([g,n])=>escapeHTML(g)+' '+n).join(' · ')+'.</p>':'';
  const pace=(minutes:number,km:number)=>{const total=Math.round(60*minutes/km);return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
- const runs=p.measuredRuns.length?'<ul>'+p.measuredRuns.slice(-3).reverse().map(r=>'<li>'+date(r.date)+' · '+pt(r.km!)+' km em '+pt(r.minutes!)+' min · '+pace(r.minutes!,r.km!)+' min/km</li>').join('')+'</ul>':'<p>Sem corridas com tempo e distância juntos.</p>';
+ const runs=p.measuredRuns.length?'<ul>'+p.measuredRuns.slice(-3).reverse().map(r=>'<li>'+date(r.date)+' · '+pt(r.km!)+' km em '+pt(r.minutes!)+' min · '+pace(r.minutes!,r.km!)+' min/km'+(r.source==='Desafio antigo'?' · registro do desafio antigo':'')+'</li>').join('')+'</ul>':'<p>Sem corridas com tempo e distância juntos.</p>';
+ const historical=p.legacyComparisons.length?'<details><summary><strong>Fichas antigas · '+p.legacyComparisons.length+' exercícios comparáveis por reps</strong></summary><p>São indícios, não recordes confirmados: o nome e a carga vêm do registro antigo e o aparelho nem sempre foi identificado.</p><ul>'+p.legacyComparisons.slice(0,8).map(x=>'<li><b>'+escapeHTML(x.name)+'</b> · '+x.reps+' reps: '+pt(x.before)+' → '+pt(x.after)+' ('+escapeHTML(x.basis)+', '+date(x.start)+' a '+date(x.end)+')</li>').join('')+'</ul></details>':'';
  const focus=!p.comparisons.length?'Escolha dois exercícios de referência e registre as séries no mesmo equipamento, com carga, repetições e esforço.':
    p.setCount>p.withEffort?'Registre o esforço nas séries de referência para distinguir mais carga de mais esforço.':
    'Mantenha exercícios de referência no mesmo equipamento; compare a carga com as mesmas repetições e esforço parecido.';
  return '<section class="panel"><h2>Seu desempenho</h2>'+count+cadence+
   '<details open><summary><strong>Força e equilíbrio do treino</strong></summary>'+strength+groups+
-  '<p>'+p.setCount+' séries salvas individualmente; '+p.withEffort+' com esforço registrado. Resumos antigos contam na frequência, não como carga confirmada. Grupo com poucas séries registradas pode indicar falta de dados, não fraqueza.</p></details>'+
+  '<p>'+p.setCount+' séries salvas individualmente; '+p.setsComparable+' com carga e reps; '+p.withEffort+' com esforço. As fichas antigas aparecem separadas dos registros por série. Grupo com poucas séries registradas pode indicar falta de dados, não fraqueza.</p></details>'+historical+
   '<details><summary><strong>Corrida · '+p.measuredRuns.length+' de '+p.totalRuns+' com tempo e distância</strong></summary>'+runs+
   '<p>Compare sessões com percurso, inclinação e esforço parecidos.</p></details>'+
   '<h3>Onde focar</h3><p>'+focus+'</p>'+
