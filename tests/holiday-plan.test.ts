@@ -49,17 +49,18 @@ test('reaplica somente 04–06/01 sem apagar registro ou rascunho',()=>{
  assert.match(HOLIDAY_WEEKS[week][2].title,/Recuperação/);
 });
 
-test('19/12 mantém braços, stiff opcional e abdominais sem substituir dados',()=>{
+test('19/12 inclui três exercícios de costas sem dead bug nem perda de dados',()=>{
  const week='2026-12-14',key=week+':5';
  const day=pendingHolidayDays({},()=>false).find(x=>x.key===key);
  assert.match(day?.session.title??'',/Braços/);
- assert.deepEqual(day?.session.rows.map(row=>row[0]),['Rosca Scott','Rosca martelo sentada','Tríceps na máquina ou na polia com apoio','Stiff com halteres · opcional','Abdominal curto no solo','Dead bug']);
+ assert.deepEqual(day?.session.rows.map(row=>row[0]),['Rosca Scott','Rosca martelo sentada','Tríceps na máquina ou na polia com apoio','Stiff com halteres · opcional','Abdominal curto no solo','Puxada alta sentada','Remada com apoio no peito','Crucifixo inverso na máquina']);
  assert.ok(day?.session.rows.slice(0,4).every(row=>row[1]==='2×10–12'));
  assert.match(day?.session.note??'',/Sem agachamento ou corrida/);
- const previous={holiday2026Applied:{[key]:true}};
+ assert.ok(day?.session.rows.slice(-3).every(row=>row[1]==='2×10–12'));
+ const previous={holiday2026Applied:{[key]:true,[key+':r2']:true}};
  assert.ok(pendingHolidayDays(previous,()=>false).some(x=>x.key===key));
  assert.ok(!pendingHolidayDays(previous,k=>k===key).some(x=>x.key===key));
- assert.match(activeHolidayDay({holiday2026Applied:{[key+':r2']:true}},week,5)?.title??'',/stiff e abdominais/);
+ assert.match(activeHolidayDay({holiday2026Applied:{[key+':r3']:true}},week,5)?.title??'',/Braços e costas/);
  assert.equal(HOLIDAY_WEEKS[week][4],undefined);
  assert.match(HOLIDAY_WEEKS[week][6]?.title??'',/descanso/);
  assert.ok(!pendingHolidayDays({weeks:{[week]:{5:{done0:true}}}},()=>false).some(x=>x.key===key));

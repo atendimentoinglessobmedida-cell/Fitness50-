@@ -16,13 +16,15 @@ const run = ():HolidayDay => ({title:'5 km confortáveis · opcional',
  rows:[['Corrida leve ou caminhada','Até 5 km','Ritmo confortável; sem tiros ou meta de tempo.']]});
 export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
  '2026-12-14': {
-  5:{title:'Braços, stiff e abdominais',note:'Mantenha a carga confortável. Stiff é opcional: só faça se o joelho não incomodar. Sem agachamento ou corrida.',rows:[
+  5:{title:'Braços e costas · stiff e abdominal',note:'Mantenha a carga confortável. Stiff é opcional: só faça se o joelho não incomodar. Sem agachamento ou corrida.',rows:[
    ['Rosca Scott','2×10–12',light],
    ['Rosca martelo sentada','2×10–12',light],
    ['Tríceps na máquina ou na polia com apoio','2×10–12',light],
    ['Stiff com halteres · opcional','2×10–12','Carga leve, joelhos levemente flexionados e amplitude confortável. Pule se houver dor.'],
    ['Abdominal curto no solo','2×12','Movimento controlado, sem puxar o pescoço.'],
-   ['Dead bug','2×8 por lado','Controle lombar; mantenha os pés e joelhos em posição confortável.'],
+   ['Puxada alta sentada','2×10–12',light],
+   ['Remada com apoio no peito','2×10–12',light],
+   ['Crucifixo inverso na máquina','2×10–12',light],
   ]},
   6:rest('Recesso · descanso','Caminhada leve opcional. Não há treino para repor.'),
  },
@@ -63,7 +65,7 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
 };
 
 export function holidayAppliedKey(key:string){
- if(key==='2026-12-14:5') return key+':r2';
+ if(key==='2026-12-14:5') return key+':r3';
  if(/^2027-01-04:[012]$/.test(key)) return key+':r2';
  return key==='2026-12-21:2'||key==='2026-12-21:5' ? key+':r2' : key;
 }
