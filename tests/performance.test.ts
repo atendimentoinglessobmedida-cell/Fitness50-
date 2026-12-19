@@ -16,7 +16,7 @@ function fixture() {
 test('lê somente treinos salvos, agrega dias sem duplicar e não exporta perfil, exames ou texto livre',()=>{
  const h=buildTrainingHistory(fixture(),'2026-12-19'),p=summarizePerformance(h),json=JSON.stringify(h);
  assert.deepEqual(h.workouts.map(x=>x.date),['2026-12-07','2026-12-09']);
- assert.deepEqual(h.workouts[1].legacyRows,[{exerciseFromSavedPlan:'Remada',reps:'3×12',kg:12}]);
+ assert.deepEqual(h.workouts[1].legacyRows,[{exerciseFromSavedPlan:'Remada',reps:'3×12',kg:12,basis:'kg indicados',source:'ficha'}]);
  assert.equal(h.runs.length,2);
  assert.equal(h.runs[1].km,4.5);
  assert.equal(p.days,4);
@@ -39,4 +39,18 @@ test('mostra histórico vazio sem inferir perda de desempenho',()=>{
  assert.equal(p.start,null);
  assert.equal(p.comparisons.length,0);
  assert.equal(p.completePeriods,false);
+});
+
+
+test('histórico antigo distingue carga por lado, total e sem unidade; não usa campos vazios nem projeções',()=>{
+ const weeks={};
+ const rows=[['2026-11-02','3×12','40 kg/lado + máquina'],['2026-11-09','12','50 kg/lado + máquina; editável'],['2026-11-16','12','100 kg total'],['2026-11-23','3×','60 kg/lado + máquina'],['2026-11-30','12','60 kg/lado + máquina; ajustar com personal']];
+ const weekPlans={};
+ for(const [w,reps,load] of rows) {
+  (weeks as any)[w]={0:{savedAt:'yes',activityType:'Musculação',done0:true,reps0:reps,load0:load}};
+  (weekPlans as any)[w]=[[['Leg press','3×12','101 kg']]];
+ }
+ const p=summarizePerformance(buildTrainingHistory({weeks,weekPlans},'2026-12-19'));
+ assert.deepEqual(p.legacyComparisons,[{name:'Leg press',reps:12,basis:'kg por lado + máquina',before:40,after:50,start:'2026-11-02',end:'2026-11-09',n:2}]);
+ assert.equal(p.comparisons.length,0);
 });
