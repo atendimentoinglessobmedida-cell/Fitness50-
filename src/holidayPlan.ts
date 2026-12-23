@@ -36,11 +36,11 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
  '2026-12-21': {
   0:beachWeek(0,'Praia · 35 min. Corra em piso firme e plano. Se necessário, caminhe.'),
   1:beachWeek(1,'Praia · 30 min. Peso corporal, sem saltos.'),
-  2:beachWeek(2,'Praia · 30 min. Alterne trote leve e caminhada.'),
-  3:beachWeek(3,'Academia · inferiores e core. '+normal),
-  4:rest('Natal · descanso','Caminhada leve opcional.'),
-  5:beachWeek(5,'Academia · superiores. '+normal),
-  6:rest('Descanso ou caminhada','Caminhada leve opcional.'),
+  2:rest('Descanso','Sem treino hoje.'),
+  3:beachWeek(3,'Academia · inferiores e core. Aqueça 5 min. Só sem dor; suspenda se incomodar. '+normal),
+  4:beachWeek(4,'Casa · superiores com halteres. Aqueça 5 min. '+normal),
+  5:beachWeek(5,'Academia · inferiores e core. Aqueça 5 min. Só sem dor; suspenda se incomodar. '+normal),
+  6:beachWeek(6,'Academia · superiores. Aqueça 5 min. '+normal),
  },
  '2026-12-28': {
   0:{title:'Academia · inferiores',note:'Se a corrida de domingo deixou as pernas doloridas, reduza ou adie a sessão. '+GYM_PROGRESSION,rows:leg(normal)},
@@ -67,7 +67,8 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
 export function holidayAppliedKey(key:string){
  if(key==='2026-12-14:5') return key+':r3';
  if(/^2027-01-04:[012]$/.test(key)) return key+':r2';
- return /^2026-12-21:[012356]$/.test(key) ? key+':praia' : key;
+ if(/^2026-12-21:[2-6]$/.test(key))return key+':ab';
+ return /^2026-12-21:[01]$/.test(key) ? key+':praia' : key;
 }
 export const holidayKey = (week:string,day:number) => week+':'+day;
 export function activeHolidayDay(state:Pick<FitnessState,'holiday2026Applied'>,week:string,day:number) {
