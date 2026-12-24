@@ -38,7 +38,7 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
   1:beachWeek(1,'Praia · 30 min. Peso corporal, sem saltos.'),
   2:rest('Descanso','Sem treino hoje.'),
   3:beachWeek(3,'Academia · inferiores e core. Aqueça 5 min. Só sem dor; suspenda se incomodar. '+normal),
-  4:beachWeek(4,'Casa · superiores com halteres. Aqueça 5 min. '+normal),
+  4:beachWeek(4,'Casa · 40–45 min. Faça na ordem. Pernas só para ativação leve; pule se houver dor ou fadiga. '+normal),
   5:beachWeek(5,'Academia · inferiores e core. Aqueça 5 min. Só sem dor; suspenda se incomodar. '+normal),
   6:beachWeek(6,'Academia · superiores. Aqueça 5 min. '+normal),
  },
@@ -65,6 +65,7 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
 };
 
 export function holidayAppliedKey(key:string){
+ if(key==='2026-12-21:4')return key+':fullbody';
  if(key==='2026-12-14:5') return key+':r3';
  if(/^2027-01-04:[012]$/.test(key)) return key+':r2';
  if(/^2026-12-21:[2-6]$/.test(key))return key+':ab';

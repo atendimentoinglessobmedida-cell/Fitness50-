@@ -77,3 +77,15 @@ test('19/12 inclui três exercícios de costas sem dead bug nem perda de dados',
  assert.ok(!pendingHolidayDays({weeks:{[week]:{5:{done0:true}}}},()=>false).some(x=>x.key===key));
  assert.ok(!pendingHolidayDays({},k=>k===key).some(x=>x.key===key));
 });
+
+test('25/12: full body em casa atualiza o plano antigo sem substituir rascunhos ou registros',()=>{
+ const key='2026-12-21:4';
+ const old={holiday2026Applied:{[key+':ab']:true}};
+ const friday=pendingHolidayDays(old,()=>false).find(x=>x.key===key);
+ assert.match(friday?.session.title??'',/Full body em casa/);
+ const names=friday?.session.rows.map(r=>r[0]).join(';')??'';
+ for(const re of [/halteres/,/barra/,/Ponte/,/Panturrilha/,/Prancha/])assert.match(names,re);
+ assert.doesNotMatch(names,/máquina|polia|agachamento|dead bug/i);
+ assert.ok(!pendingHolidayDays(old,k=>k===key).some(x=>x.key===key));
+ assert.ok(!pendingHolidayDays({...old,weeks:{'2026-12-21':{4:{savedAt:'2026-12-25'}}}},()=>false).some(x=>x.key===key));
+});
