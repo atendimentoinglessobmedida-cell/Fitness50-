@@ -17,7 +17,7 @@ test('recesso começa em 20/12, praia até terça e o plano vai até 06/01',()=>
  assert.equal(days[3].session.rows.length,0);
  for(const i of [4,6]){
   const names=days[i].session.rows.map(r=>r[0]).join(';');
-  for(const re of [/flexora/,/joelho|perna estendida/,/abdutora/,/adutora/,/Panturrilha/,/Abdominal/,/Prancha/,/Hip thrust|pélvica/])assert.match(names,re);
+  for(const re of [/flexora/,i===6?/Cadeira extensora/:/joelho|perna estendida/,/abdutora/,/adutora/,/Panturrilha/,/Abdominal/,/Prancha/,/Hip thrust|pélvica/])assert.match(names,re);
   assert.doesNotMatch(names,/agachamento|dead bug/i);
  }
  for(const i of [5,7]){
@@ -88,4 +88,14 @@ test('25/12: full body em casa atualiza o plano antigo sem substituir rascunhos 
  assert.doesNotMatch(names,/máquina|polia|agachamento|dead bug/i);
  assert.ok(!pendingHolidayDays(old,k=>k===key).some(x=>x.key===key));
  assert.ok(!pendingHolidayDays({...old,weeks:{'2026-12-21':{4:{savedAt:'2026-12-25'}}}},()=>false).some(x=>x.key===key));
+});
+
+test('fim de semana: atualizar só dias livres da divisão anterior',()=>{
+ const week='2026-12-21';
+ const old={holiday2026Applied:{[week+':5:ab']:true,[week+':6:ab']:true}};
+ const days=pendingHolidayDays(old,()=>false).filter(x=>x.week===week&&x.day>=5);
+ assert.equal(days.length,2);
+ for(const re of [/Leg press/,/Stiff/,/extensora/])assert.match(JSON.stringify(days[0].session.rows),re);
+ for(const re of [/Puxada/,/Desenvolvimento/,/inverso/,/Scott/,/martelo/,/Tríceps francês/,/Tríceps na polia/])assert.match(JSON.stringify(days[1].session.rows),re);
+ assert.ok(!pendingHolidayDays(old,k=>k===week+':5').some(x=>x.key===week+':5'));
 });
