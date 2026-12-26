@@ -84,6 +84,7 @@ function seriesButton(name:string,index:number,prescription:string){
 export function renderWeek() {
   const shape = shapeForWorkout(week,day);
   const holiday=activeHolidayDay(data,week,day);
+  const methodHoliday=!!holiday && shift(week,day)>='2026-12-27' && shift(week,day)<='2027-01-03';
   const planNote=holiday?.note ?? (week==='2026-12-14' && (day===1 || day===3) ? TRAINER_PROGRESSION : '');
   const guidance = shape ? shapeNutrition(shape) : undefined;
   const [name, defaultFocus] = DAYS[day];
@@ -134,7 +135,7 @@ export function renderWeek() {
           '><span>' +
           escapeHTML(n) +
           '</span></label>' + (shape ? (shapeReferences.includes(n) ? '<p class="footnote"><strong>Referência Shape 3D</strong> · registre carga, repetições e RIR com o mesmo equipamento por quatro semanas.</p>' : '')+'<p class="footnote">Meta: '+escapeHTML(reps)+'</p>'+
-            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : holiday ? '<p class="footnote">'+escapeHTML(reps+' · '+load)+'</p>' : '') + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
+            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : holiday ? '<p class="footnote">'+escapeHTML(reps+' · '+load)+'</p>'+(methodHoliday && targetRepetitions(reps)>0 ? '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>' : '') : '') + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +
@@ -151,7 +152,7 @@ export function renderWeek() {
     (record.effort || 5) +
     '"></label><label>Duração (minutos)<input id="duration" type="number" min="0" value="' +
     (record.duration ?? '') +
-    '" placeholder="Ex.: 60"></label><label>Observações<textarea id="notes" placeholder="Como se sentiu?">' +
+    '" placeholder="Ex.: 60"></label><label>Observações<textarea id="notes" placeholder="Sono, energia, recuperação e eventual dor: como se sentiu?">' +
     escapeHTML(record.notes || '') +
     '</textarea></label><div class="fields"><label>Modalidade realizada<select id="activity-type"><option>Musculação</option><option>Corrida</option><option>Funcional</option><option>Caminhada</option><option>Misto</option><option>Descanso</option></select></label><label>Distância (km, se houver)<input id="distance" type="number" min="0" step="0.01" value="' + escapeHTML(record.distance ?? '') + '" placeholder="Ex.: 5.29"></label></div><div class="workout-save"><button class="primary" id="save-workout" type="button">✓ Finalizar e salvar treino</button><div id="saved" role="status">' + (record.savedAt ? 'Treino de ' + escapeHTML(shift(week,day).split('-').reverse().join('/')) + ' salvo neste aparelho ✓' : '') + '</div></div></section>';
   $<HTMLSelectElement>('#activity-type').value = record.activityType || 'Musculação';

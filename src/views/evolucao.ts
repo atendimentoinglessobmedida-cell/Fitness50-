@@ -92,11 +92,12 @@ export function renderProgress() {
 
 export function shapeWeeklyReport() {
   const summary = weeklySummary(data,week);
+  const review = [summary.loads.length ? 'Compare cargas e repetições do mesmo exercício em sessões equivalentes; aumente apenas se atingir 12 com 2 RIR duas vezes.' : 'Registre carga, repetições e RIR por série para medir progresso.', summary.series.length ? 'Confira a distribuição de séries por grupo; ajuste primeiro o grupo menos trabalhado, sem dobrar volume.' : 'Registre as séries por grupo antes de mudar volume.', 'Revise sono, recuperação e dor; mantenha ou reduza a carga se a recuperação piorar. Escolha até três ajustes para a próxima semana.'];
   const rows = (items:string[], empty:string) => items.length ? '<ul>'+items.map(item=>'<li>'+escapeHTML(item)+'</li>').join('')+'</ul>' : '<p>'+empty+'</p>';
   return '<details class="panel"><summary><strong>Relatório semanal · '+escapeHTML(week)+'</strong></summary>'+
     '<p>'+summary.training+' treinos salvos · '+summary.extras+' atividades extras · '+summary.minutes+' min registrados</p>'+
     '<h3>Séries efetivas por grupo</h3>'+rows(summary.series.map(([group,count])=>group+' · '+count+' séries com RIR 0–3'),'Sem séries com RIR registrado.')+
     '<h3>Cargas realizadas</h3>'+rows(summary.loads.map(row=>row.date+' · '+row.name+' · '+row.load),'Sem cargas registradas na semana.')+
     '<h3>Corridas e Desafio 10 km</h3>'+rows(summary.runs.map(run=>run.date+' · '+run.minutes+' min'+(run.notes?' · '+run.notes:'')),'Sem corridas registradas nesta semana.')+
-    '<h3>Medidas, sono e recuperação</h3>'+rows(summary.metrics.map(metric=>metric.date+' · '+metric.name+': '+metric.value+' '+metric.unit),'Sem indicadores registrados nesta semana.')+'</details>';
+    '<h3>Medidas, sono e recuperação</h3>'+rows(summary.metrics.map(metric=>metric.date+' · '+metric.name+': '+metric.value+' '+metric.unit),'Sem indicadores registrados nesta semana.')+'<h3>Próxima semana · revisão pelos resultados</h3>'+rows(review,'Sem ajustes confirmados.')+'</details>';
 }
