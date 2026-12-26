@@ -38,7 +38,6 @@ const aerobicCore = {...aerobic,title:'Corrida aeróbica e core',minutes:'40–5
 const functional = strength('Funcional com peso corporal','Litoral',[
   row('Flexão inclinada','2×8–12',60),row('Agachamento livre','2×10–12',60),row('Afundo com apoio','2×8 por perna',60),row('Prancha','2×20–30 s',60),
 ],'30 min');
-const off = cardio('Descanso ou caminhada','Casa','Até 20 min','Caminhada leve opcional.','recovery');
 // Treino adaptado do vídeo enviado em 12/12/2026. O vídeo reúne quatro
 // movimentos de costas e dois de bíceps; mantemos um único exercício de
 // tríceps para que o sábado continue sendo um dia completo de braços, sem
