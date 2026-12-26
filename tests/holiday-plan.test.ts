@@ -25,18 +25,18 @@ test('recesso começa em 20/12, praia até terça e o plano vai até 06/01',()=>
   for(const re of [/Supino/,/Remada/,/Elevação lateral/,/Rosca/,/Tríceps/])assert.match(names,re);
  }
  assert.match(HOLIDAY_WEEKS['2027-01-04'][1].title,/Retorno ao personal/);
- assert.deepEqual(Object.entries(HOLIDAY_WEEKS['2026-12-28']).filter(([,s])=>s.title.startsWith('Academia')).map(([d])=>d),['0','2','5']);
+ assert.deepEqual(Object.entries(HOLIDAY_WEEKS['2026-12-28']).filter(([,s])=>s.title.startsWith('Academia')).map(([d])=>d),['0','1','3','5']);
  assert.ok(days.every(({session})=>!session.rows.some(row=>row.some(field=>/\b\d+\s*kg\b/.test(field)))));
 });
 
 test('protege treino salvo, registro parcial, séries existentes, rascunho e aplicação anterior',()=>{
- const state:any={weeks:{'2026-12-21':{0:{savedAt:'2026-12-21'},1:{done0:true}}},productV2:{series:{fixture:{week:'2026-12-28',day:1}}},holiday2026Applied:{'2026-12-28:2':true}};
+ const state:any={weeks:{'2026-12-21':{0:{savedAt:'2026-12-21'},1:{done0:true}}},productV2:{series:{fixture:{week:'2026-12-28',day:1}}},holiday2026Applied:{'2026-12-28:2:metodo':true}};
  const days=pendingHolidayDays(state,key=>key==='2026-12-28:0');
  for(const key of ['2026-12-21:0','2026-12-21:1','2026-12-28:0','2026-12-28:1','2026-12-28:2']) {
   assert.ok(!days.some(day=>day.key===key),key);
  }
  assert.equal(activeHolidayDay(state,'2026-12-28',0),undefined);
- assert.match(activeHolidayDay(state,'2026-12-28',2)?.title??'',/superiores/);
+ assert.match(activeHolidayDay(state,'2026-12-28',2)?.title??'',/Recuperação/);
  assert.equal(activeHolidayDay(state,'2027-01-04',0),undefined);
 });
 
@@ -99,3 +99,13 @@ test('fim de semana: atualizar só dias livres da divisão anterior',()=>{
  for(const re of [/Puxada/,/Desenvolvimento/,/inverso/,/Scott/,/martelo/,/Tríceps francês/,/Tríceps na polia/])assert.match(JSON.stringify(days[1].session.rows),re);
  assert.ok(!pendingHolidayDays(old,k=>k===week+':5').some(x=>x.key===week+':5'));
 });
+
+ test('método 27/12 a 03/01: cinco sessões de força, dia 1 descanso, sem substituir rascunho',()=>{
+ const week='2026-12-28'; const old={holiday2026Applied:{[week+':0']:true}};
+ assert.ok(pendingHolidayDays(old,()=>false).some(x=>x.key===week+':0'));
+ assert.ok(!pendingHolidayDays(old,k=>k===week+':0').some(x=>x.key===week+':0'));
+ assert.equal(HOLIDAY_WEEKS[week][4].rows.length,0);
+ assert.match(HOLIDAY_WEEKS[week][4].note,/Academia fechada/);
+ for(const day of [0,1,3,5]){const session=HOLIDAY_WEEKS[week][day];assert.match(session.note,/2–3 RIR/);assert.ok(session.rows.some(row=>row[1]==='3×12'));}
+ assert.match(HOLIDAY_WEEKS['2026-12-21'][6].title,/Costas, ombros e braços/);
+ });
