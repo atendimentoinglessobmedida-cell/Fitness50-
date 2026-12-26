@@ -8,16 +8,14 @@ export const TRAINER_PROGRESSION = 'Se a carga disponível já chegou ao limite 
 const rest = (title:string, note:string):HolidayDay => ({title,note,rows:[]});
 const normal = 'Última carga bem executada; deixe 2–3 repetições sobrando.';
 const light = 'Carga leve; deixe pelo menos 3 repetições sobrando.';
-const leg = (note:string):ExerciseRow[] => [
- ['Leg press','3×8–12',note],['Flexora sentada','3×8–12',note],
- ['Hip thrust na máquina','2×10–12',normal],
-];
-const run = ():HolidayDay => ({title:'5 km confortáveis · opcional',
- note:'Se estiver recuperado, corra em ritmo de conversa. Se as pernas estiverem pesadas, caminhe ou descanse.',
- rows:[['Corrida leve ou caminhada','Até 5 km','Ritmo confortável; sem tiros ou meta de tempo.']]});
 function beachWeek(day:number,note:string):HolidayDay {
  const plan=shapeDay(weeklyDate('2026-12-21',day),day)!;
  return {title:plan.title,note,rows:plan.rows.map(row=>[...row])};
+}
+const methodNote='Meta: 12 repetições com técnica, 2–3 RIR. Use a última carga comparável, sem aumento forçado. '+GYM_PROGRESSION+' Antes: água e um lanche que tolere, como banana ou pão. Depois: proteína e carboidrato em uma refeição habitual. Se houver dor, pare; com fadiga ou sono ruim, reduza ou descanse.';
+function methodDay(day:number):HolidayDay {
+ const plan=shapeDay(weeklyDate('2026-12-28',day),day)!;
+ return {title:plan.kind==='strength'?'Academia · '+plan.title:plan.title,note:plan.kind==='strength'?methodNote:'Opcional, apenas com boa recuperação. Priorize descanso se houver dor ou fadiga. Hidrate-se e mantenha refeições habituais.',rows:plan.rows.map(row=>[...row])};
 }
 export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
  '2026-12-14': {
@@ -40,22 +38,16 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
   3:beachWeek(3,'Academia · inferiores e core. Aqueça 5 min. Só sem dor; suspenda se incomodar. '+normal),
   4:beachWeek(4,'Casa · 40–45 min. Faça na ordem. Pernas só para ativação leve; pule se houver dor ou fadiga. '+normal),
   5:beachWeek(5,'Academia · 50–60 min. Faça uma série leve de adaptação no leg press. Retome sem aumentar cargas, em amplitude confortável. Pare se houver dor.'),
-  6:beachWeek(6,'Academia · 55–65 min. Deixe 2–3 repetições em reserva. Supino opcional para manter o segundo estímulo de peito.'),
+  6:beachWeek(6,'Academia · 55–65 min. Deixe 2–3 repetições em reserva. Supino opcional para manter o segundo estímulo de peito. '+methodNote),
  },
  '2026-12-28': {
-  0:{title:'Academia · inferiores',note:'Se a corrida de domingo deixou as pernas doloridas, reduza ou adie a sessão. '+GYM_PROGRESSION,rows:leg(normal)},
-  1:rest('Descanso ou caminhada','Sem sessão com o personal.'),
-  2:{title:'Academia · superiores',note:GYM_PROGRESSION,rows:[
-   ['Supino máquina','3×8–12',normal],['Puxada alta máquina','3×8–12',normal],
-   ['Remada sentada máquina','2×10–12',normal],['Elevação lateral com halteres','2×12–15',normal],
-  ]},
-  3:rest('Véspera de Ano-Novo · descanso','Caminhada leve opcional.'),
-  4:rest('Ano-Novo · descanso','Caminhada leve opcional.'),
-  5:{title:'Academia · corpo inteiro leve',note:'Sessão curta; mantenha as pernas leves se for correr amanhã.',rows:[
-   ['Leg press','2×10–12',light],['Supino máquina','2×10–12',light],
-   ['Remada sentada máquina','2×10–12',light],['Dead bug','2×8 por lado','Controle lombar'],
-  ]},
-  6:run(),
+  0:methodDay(0),
+  1:methodDay(1),
+  2:methodDay(2),
+  3:methodDay(3),
+  4:rest('Ano-Novo · descanso','Academia fechada. Descanso completo, sem treino para repor.'),
+  5:methodDay(5),
+  6:methodDay(6),
  },
  '2027-01-04': {
   0:{title:'Academia · inferiores',note:'Com o personal amanhã, mantenha a sessão leve. Se ele planejar pernas, prefira caminhada ou mobilidade hoje.',rows:[['Leg press','2×10–12',light],['Flexora sentada','2×10–12',light],['Hip thrust na máquina','2×10–12',light]]},
@@ -65,6 +57,7 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
 };
 
 export function holidayAppliedKey(key:string){
+ if(/^2026-12-28:[0-6]$/.test(key))return key+':metodo';
  if(key==='2026-12-21:4')return key+':fullbody';
  if(key==='2026-12-14:5') return key+':r3';
  if(/^2027-01-04:[012]$/.test(key)) return key+':r2';
