@@ -124,7 +124,15 @@ const special: Record<string,Day> = {
     ['Crucifixo na máquina','2×12','60 s · alternativa crucifixo na polia'],
     ['Tríceps na polia','2×12','60 s · alternativa tríceps francês'],
   ],'40–50 min'),
-  '2026-12-30':{...recovery,title:'Recuperação · corrida leve opcional',rows:[['Caminhada ou corrida leve','Até 30 min','Ritmo de conversa; só se pernas recuperadas. Caso contrário, descanso.']]},
+  '2026-12-30':strength('Costas, bíceps e ombros','Academia',[
+    ['Mobilidade de ombros e puxada leve','5 min','Inclua uma série de adaptação.'],
+    ['Puxada alta neutra','3×12','90 s · sem embalo; se as costas estiverem cansadas da terça, faça 2 séries leves.'],
+    ['Crucifixo inverso na máquina','2×12','60 s · peito apoiado'],
+    ['Elevação lateral com halteres','3×12','60 s · movimento controlado'],
+    ['Rosca direta com barra W','2×12','75 s · cotovelos junto ao corpo'],
+    ['Rosca martelo sentada','2×12','60 s · sem balanço'],
+    ['Corrida leve opcional','10–15 min','Ritmo de conversa, sem tiros. Poupe as pernas para quinta.'],
+  ],'35–45 min + cardio opcional'),
   '2026-12-31':strength('Inferiores B e core','Academia',[
     ['Bicicleta leve','5 min','Aquecimento sem dor; série leve de adaptação'],
     ['Stiff com halteres','3×12','120 s · quadril para trás, coluna neutra; alternativa terra romeno com barra'],
