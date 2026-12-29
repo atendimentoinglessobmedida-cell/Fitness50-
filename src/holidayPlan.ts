@@ -57,6 +57,7 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
 };
 
 export function holidayAppliedKey(key:string){
+ if(key==='2026-12-28:2')return key+':superiores';
  if(/^2026-12-28:[0-6]$/.test(key))return key+':metodo';
  if(key==='2026-12-21:4')return key+':fullbody';
  if(key==='2026-12-14:5') return key+':r3';
