@@ -25,18 +25,18 @@ test('recesso começa em 20/12, praia até terça e o plano vai até 06/01',()=>
   for(const re of [/Supino/,/Remada/,/Elevação lateral/,/Rosca/,/Tríceps/])assert.match(names,re);
  }
  assert.match(HOLIDAY_WEEKS['2027-01-04'][1].title,/Retorno ao personal/);
- assert.deepEqual(Object.entries(HOLIDAY_WEEKS['2026-12-28']).filter(([,s])=>s.title.startsWith('Academia')).map(([d])=>d),['0','1','3','5']);
+ assert.deepEqual(Object.entries(HOLIDAY_WEEKS['2026-12-28']).filter(([,s])=>s.title.startsWith('Academia')).map(([d])=>d),['0','1','2','3','5']);
  assert.ok(days.every(({session})=>!session.rows.some(row=>row.some(field=>/\b\d+\s*kg\b/.test(field)))));
 });
 
 test('protege treino salvo, registro parcial, séries existentes, rascunho e aplicação anterior',()=>{
- const state:any={weeks:{'2026-12-21':{0:{savedAt:'2026-12-21'},1:{done0:true}}},productV2:{series:{fixture:{week:'2026-12-28',day:1}}},holiday2026Applied:{'2026-12-28:2:metodo':true}};
+ const state:any={weeks:{'2026-12-21':{0:{savedAt:'2026-12-21'},1:{done0:true}}},productV2:{series:{fixture:{week:'2026-12-28',day:1}}},holiday2026Applied:{'2026-12-28:2:superiores':true}};
  const days=pendingHolidayDays(state,key=>key==='2026-12-28:0');
  for(const key of ['2026-12-21:0','2026-12-21:1','2026-12-28:0','2026-12-28:1','2026-12-28:2']) {
   assert.ok(!days.some(day=>day.key===key),key);
  }
  assert.equal(activeHolidayDay(state,'2026-12-28',0),undefined);
- assert.match(activeHolidayDay(state,'2026-12-28',2)?.title??'',/Recuperação/);
+ assert.match(activeHolidayDay(state,'2026-12-28',2)?.title??'',/Costas, bíceps e ombros/);
  assert.equal(activeHolidayDay(state,'2027-01-04',0),undefined);
 });
 
@@ -109,3 +109,12 @@ test('fim de semana: atualizar só dias livres da divisão anterior',()=>{
  for(const day of [0,1,3,5]){const session=HOLIDAY_WEEKS[week][day];assert.match(session.note,/2–3 RIR/);assert.ok(session.rows.some(row=>row[1]==='3×12'));}
  assert.match(HOLIDAY_WEEKS['2026-12-21'][6].title,/Costas, ombros e braços/);
  });
+
+test('quarta substitui recuperação apenas quando não iniciada',()=>{
+ const key='2026-12-28:2';
+ const old={holiday2026Applied:{[key+':metodo']:true}};
+ const day=pendingHolidayDays(old,()=>false).find(d=>d.key===key);
+ assert.equal(day?.session.rows.length,7);
+ assert.ok(!pendingHolidayDays(old,k=>k===key).some(d=>d.key===key));
+ assert.ok(!pendingHolidayDays({...old,weeks:{'2026-12-28':{2:{done0:true}}}} as any,()=>false).some(d=>d.key===key));
+});
