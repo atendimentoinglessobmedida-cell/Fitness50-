@@ -30,7 +30,7 @@ test('recesso começa em 20/12, praia até terça e o plano vai até 06/01',()=>
 });
 
 test('protege treino salvo, registro parcial, séries existentes, rascunho e aplicação anterior',()=>{
- const state:any={weeks:{'2026-12-21':{0:{savedAt:'2026-12-21'},1:{done0:true}}},productV2:{series:{fixture:{week:'2026-12-28',day:1}}},holiday2026Applied:{'2026-12-28:2:superiores':true}};
+ const state:any={weekPlans:{'2026-12-28':{2:[['Puxada alta neutra']]}},weeks:{'2026-12-21':{0:{savedAt:'2026-12-21'},1:{done0:true}}},productV2:{series:{fixture:{week:'2026-12-28',day:1}}},holiday2026Applied:{'2026-12-28:2:superiores':true}};
  const days=pendingHolidayDays(state,key=>key==='2026-12-28:0');
  for(const key of ['2026-12-21:0','2026-12-21:1','2026-12-28:0','2026-12-28:1','2026-12-28:2']) {
   assert.ok(!days.some(day=>day.key===key),key);
@@ -117,4 +117,20 @@ test('quarta substitui recuperação apenas quando não iniciada',()=>{
  assert.equal(day?.session.rows.length,7);
  assert.ok(!pendingHolidayDays(old,k=>k===key).some(d=>d.key===key));
  assert.ok(!pendingHolidayDays({...old,weeks:{'2026-12-28':{2:{done0:true}}}} as any,()=>false).some(d=>d.key===key));
+});
+
+test('quarta já marcada como atualizada recupera ficha vazia ou de recuperação sem sobrescrever progresso',()=>{
+ const week='2026-12-28', key=week+':2';
+ const state:any={holiday2026Applied:{[key+':superiores']:true}};
+ const pending=()=>pendingHolidayDays(state,()=>false).find(d=>d.key===key);
+ assert.equal(pending()?.session.rows.length,7);
+ state.weekPlans={[week]:{2:[]}};
+ assert.ok(pending());
+ state.weekPlans[week][2]=HOLIDAY_WEEKS[week][2].rows;
+ assert.equal(pending(),undefined);
+ state.productV2={plans:{[week]:{2:[{name:'Caminhada ou corrida leve'}]}}};
+ assert.ok(pending());
+ assert.ok(!pendingHolidayDays(state,k=>k===key).some(d=>d.key===key));
+ state.productV2.series={fixture:{week,day:2}};
+ assert.equal(pending(),undefined);
 });

@@ -75,7 +75,10 @@ export function pendingHolidayDays(state:Partial<FitnessState>, hasDraft:(key:st
   const day=Number(index), key=holidayKey(week,day);
   const record=state.weeks?.[week]?.[day];
   const series=Object.values(state.productV2?.series??{}).some(set=>set.week===week&&set.day===day);
-  return !session || state.holiday2026Applied?.[holidayAppliedKey(key)] || (record && Object.keys(record).length) || series || hasDraft(key)
+  const approved=state.productV2?.plans?.[week]?.[day];
+  const names=approved?.map(row=>row.name) ?? state.weekPlans?.[week]?.[day]?.map(row=>row[0]);
+  const stale=key==='2026-12-28:2' && (!names?.length || (names.length===1 && names[0]==='Caminhada ou corrida leve'));
+  return !session || (!stale && state.holiday2026Applied?.[holidayAppliedKey(key)]) || (record && Object.keys(record).length) || series || hasDraft(key)
    ? [] : [{week,day,key,session}];
  }));
 }
