@@ -203,6 +203,39 @@ export function targetRepetitions(prescription: string) {
 const clean = (name: string) => name.trim().toLocaleLowerCase('pt-BR');
 const kilos = (load: string) => /^(\d+(?:[.,]\d+)?)\s*kg$/i.test(load.trim()) ? Number(load.trim().replace(',','.').replace(/\s*kg$/i,'')) : null;
 
+export function loadTarget(state:FitnessState,name:string,date:string) {
+  const sessions=new Map<string,number[]>();
+  const add=(when:string,value:unknown)=>{
+    const raw=String(value??'').trim();
+    const kg=kilos(/^\d+(?:[.,]\d+)?$/.test(raw)?raw+' kg':raw);
+    if(kg && kg>0 && when<date) sessions.set(when,[...(sessions.get(when)??[]),kg]);
+  };
+  for(const [week,days] of Object.entries(state.weeks)){
+    for(const [d,record] of Object.entries(days)){
+      const day=Number(d), when=weeklyDate(week,day);
+      if(!record.savedAt || when>=date)continue;
+      const names=state.productV2?.plans?.[week]?.[day]?.map(row=>row.name) ??
+        state.weekPlans[week]?.[day]?.map(row=>row[0]) ?? [];
+      names.forEach((n,i)=>{
+        if(!record['done'+i] || clean(n)!==clean(name))return;
+        const sets=record['individualSets'+i];
+        if(Array.isArray(sets))for(const set of sets)if(Number(set?.reps)>0)add(when,set.load);
+        if(!sessions.has(when))add(when,record['load'+i]);
+      });
+      for(const extra of record.extras??[])if(extra.name && clean(extra.name)===clean(name))add(when,extra.load);
+    }
+  }
+  for(const set of Object.values(state.productV2?.series??{})){
+    if(clean(set.name)===clean(name) && Number(set.reps)>0)add(weeklyDate(set.week,set.day),set.load);
+  }
+  const when=[...sessions.keys()].sort().at(-1);
+  if(!when)return 'Carga a definir · sem registro compatível em kg';
+  const values=sessions.get(when)!;
+  const weight=Math.min(...values).toLocaleString('pt-BR');
+  return 'Carga de referência: '+weight+' kg · '+when.split('-').reverse().join('/')+
+    (new Set(values).size>1?' · menor carga registrada no dia':'');
+}
+
 export function exerciseHistory(state: FitnessState, name: string, date: string, targetReps: number, targetSets: number) {
   const sessions = Object.entries(state.weeks).flatMap(([week, days]) => Object.entries(days).flatMap(([day, record]) => {
     const when = weeklyDate(week,Number(day));
