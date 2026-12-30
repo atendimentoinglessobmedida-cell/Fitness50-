@@ -126,7 +126,7 @@ const special: Record<string,Day> = {
   ],'40–50 min'),
   '2026-12-30':strength('Costas, bíceps e ombros','Academia',[
     ['Mobilidade de ombros e puxada leve','5 min','Inclua uma série de adaptação.'],
-    ['Puxada alta neutra','3×12','90 s · sem embalo; se as costas estiverem cansadas da terça, faça 2 séries leves.'],
+    ['Puxada alta neutra','3×12','90 s · sem embalo; se as costas estiverem cansadas da terça, reduza a carga.'],
     ['Crucifixo inverso na máquina','2×12','60 s · peito apoiado'],
     ['Elevação lateral com halteres','3×12','60 s · movimento controlado'],
     ['Rosca direta com barra W','2×12','75 s · cotovelos junto ao corpo'],
@@ -159,9 +159,20 @@ const special: Record<string,Day> = {
 };
 const regular = [lower,personalUpper,recovery,personalLower,intervals,upper,aerobicCore];
 
+export function threeSets(date:string, prescription:string) {
+  return date < '2026-12-30' ? prescription : prescription.replace(/^[24](?=\s*[×x]\s*\d)/,'3');
+}
+
 export function shapeDay(date: string, day: number) {
   if (date < '2026-11-30') return undefined;
-  return special[date] ?? regular[day];
+  const session=special[date] ?? regular[day];
+  if(!session || date<'2026-12-30')return session;
+  const rows=session.rows.map((row):ExerciseRow=>{
+    const copy:ExerciseRow=[...row];
+    copy[1]=threeSets(date,row[1]);
+    return copy;
+  });
+  return {...session,rows};
 }
 
 export function weeklyDate(week: string, day: number) {
