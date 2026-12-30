@@ -50,7 +50,7 @@ export const HOLIDAY_WEEKS: Record<string,HolidayWeek> = {
   6:methodDay(6),
  },
  '2027-01-04': {
-  0:{title:'Academia · inferiores',note:'Com o personal amanhã, mantenha a sessão leve. Se ele planejar pernas, prefira caminhada ou mobilidade hoje.',rows:[['Leg press','2×10–12',light],['Flexora sentada','2×10–12',light],['Hip thrust na máquina','2×10–12',light]]},
+  0:{title:'Academia · inferiores',note:'Com o personal amanhã, mantenha a sessão leve. Se ele planejar pernas, prefira caminhada ou mobilidade hoje.',rows:[['Leg press','3×10–12',light],['Flexora sentada','3×10–12',light],['Hip thrust na máquina','3×10–12',light]]},
   1:rest('Retorno ao personal','Siga o treino definido pelo personal. Retome com técnica e cargas confortáveis, sem tentar compensar o recesso.'),
   2:rest('Recuperação · retorno à rotina','Caminhada ou mobilidade leve, se quiser. Descanse se sentir cansaço do treino anterior.'),
  },
