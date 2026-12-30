@@ -36,3 +36,11 @@ test('só recomenda aumento após duas sessões equivalentes com RIR suficiente'
   assert.match(exerciseHistory(state,'Remada baixa','2026-12-01',12,2),/^Calibrar/);
   assert.deepEqual(weeklySummary(state,'2026-11-23').series,[['Superiores',2]]);
 });
+
+test('três séries sem alterar cardio ou histórico',()=>{
+ const wed=shapeDay('2026-12-30',2)!;
+ assert.deepEqual(wed.rows.map(row=>row[1]),['5 min',...Array(5).fill('3×12'),'10–15 min']);
+ assert.ok(shapeDay('2026-12-29',1)!.rows.some(row=>row[1]==='2×12'));
+ for(const [date,d] of [['2026-12-31',3],['2027-01-02',5],['2027-01-09',5]] as const)
+  assert.ok(shapeDay(date,d)!.rows.every(row=>!/^([24])×/.test(row[1])));
+});
