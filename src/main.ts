@@ -1,6 +1,6 @@
 import {attach,launch,type Line} from './trainingKit';
 import {readSetEffort} from './effortInput';
-import {VIDEO_BACK_ARMS_DEC19_ROWS,prioritizeLateral,shapeContext} from './shape3d';
+import {VIDEO_BACK_ARMS_DEC19_ROWS,prioritizeLateral,threeSets,shapeContext} from './shape3d';
 import {bindWorkoutFocus,startExerciseRest,stopWorkoutFocus} from './workoutFocus';
 import {preserveDailyBackup} from './backupStorage';
 import {renderProduct,canEditProductWeek,initProductCloud} from './productView';
@@ -1245,7 +1245,7 @@ if(holidayChanges.length){
  save();
 }
 
-export const plan=()=>{
+const rawWorkoutPlan=()=>{
  const approved=data.productV2?.plans[week];
  if(approved)return approved.map(day=>day.map(row=>{
   const paused=row.reason?.startsWith('Dor ou inchaço relatado.');
@@ -1302,6 +1302,16 @@ export const plan=()=>{
  }
  return p.map((rows,index)=>shapeForWorkout(week,index)?.rows ?? rows);
 };
+export const plan=()=>rawWorkoutPlan().map((rows,d)=>{
+ const date=shift(week,d);
+ if(date<'2026-12-30'||data.weeks[week]?.[d]?.savedAt)return rows;
+ return rows.map((row,i)=>{
+  if(!row[1]||data.productV2?.plans[week]?.[d]?.[i]?.reason?.startsWith('Semana de recuperação'))return row;
+  const copy=[...row];
+  copy[1]=threeSets(date,row[1]);
+  return copy;
+ });
+});
 export const record=(i:number):WeekRecord=>(data.weeks[week]||{})[i]||{};
 
 export const VIDEO_GUIDES = [
