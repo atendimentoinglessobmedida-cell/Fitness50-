@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {exerciseHistory,shapeContext,shapeDay,weeklySummary} from '../src/shape3d.ts';
+import {loadTarget,exerciseHistory,shapeContext,shapeDay,weeklySummary} from '../src/shape3d.ts';
 import type {FitnessState} from '../src/model.ts';
 
 const data = () => ({weeks:{},weekPlans:{},extraActivities:[],healthTracking:[]} as unknown as FitnessState);
@@ -43,4 +43,16 @@ test('três séries sem alterar cardio ou histórico',()=>{
  assert.ok(shapeDay('2026-12-29',1)!.rows.some(row=>row[1]==='2×12'));
  for(const [date,d] of [['2026-12-31',3],['2027-01-02',5],['2027-01-09',5]] as const)
   assert.ok(shapeDay(date,d)!.rows.every(row=>!/^([24])×/.test(row[1])));
+});
+
+test('carga usa registros anteriores, extras e séries sem copiar prescrição ou outro aparelho',()=>{
+ const state=data(), week='2026-12-28';
+ state.weekPlans[week]=[[['Rosca','3×12','30 kg']]];
+ state.weeks[week]={0:{savedAt:week,done0:true,load0:'7,5',extras:[{name:'Remada',load:'20 kg'}]}};
+ assert.match(loadTarget(state,'Rosca','2026-12-29'),/7,5 kg/);
+ assert.match(loadTarget(state,'Remada','2026-12-29'),/20 kg/);
+ assert.match(loadTarget(state,'Rosca máquina','2026-12-29'),/definir/);
+ state.productV2={series:{a:{week,day:1,name:'Rosca',load:9,reps:12},b:{week,day:1,name:'Rosca',load:8,reps:12}}} as any;
+ assert.match(loadTarget(state,'Rosca','2026-12-30'),/8 kg · 29/);
+ assert.match(loadTarget(state,'Rosca','2026-12-29'),/7,5 kg/);
 });

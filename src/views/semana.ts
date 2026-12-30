@@ -1,7 +1,7 @@
 import {activeHolidayDay, TRAINER_PROGRESSION} from '../holidayPlan';
 import {effortFields} from '../effortInput';
 import {exerciseRest, formatRest} from '../exerciseRest';
-import {exerciseHistory, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
+import {loadTarget,exerciseHistory, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
 import {productData} from '../productStorage';
 import {normalizeExercise} from '../productWeek';
 import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shapeForWorkout, shift, week } from '../main';
@@ -84,7 +84,16 @@ function seriesButton(name:string,index:number,prescription:string){
 export function renderWeek() {
   const shape = shapeForWorkout(week,day);
   const holiday=activeHolidayDay(data,week,day);
-  const methodHoliday=!!holiday && shift(week,day)>='2026-12-27' && shift(week,day)<='2027-01-03';
+  function reference(name:string,reps:string,index:number){
+    const date=shift(week,day);
+    if(date<'2026-12-30'||record.savedAt||isCardioExercise(name)||!targetRepetitions(reps))return '';
+    const reason=data.productV2?.plans[week]?.[day]?.[index]?.reason??'';
+    if(/^(Dor ou inchaço|Semana de recuperação)/.test(reason))return '<p>'+escapeHTML(reason)+'</p>';
+    const target=loadTarget(data,name,date);
+    const advice=exerciseHistory(data,name,date,targetRepetitions(reps),Number(splitSetsReps(reps,true).sets));
+    return '<p><strong>'+escapeHTML(target)+'</strong></p>'+
+      (/^(Aumentar|Reduzir)/.test(advice)&&target.startsWith('Carga de referência:')?'<p class="footnote">'+escapeHTML(advice)+'</p>':'');
+  }
   const planNote=holiday?.note ?? (week==='2026-12-14' && (day===1 || day===3) ? TRAINER_PROGRESSION : '');
   const guidance = shape ? shapeNutrition(shape) : undefined;
   const [name, defaultFocus] = DAYS[day];
@@ -135,7 +144,7 @@ export function renderWeek() {
           '><span>' +
           escapeHTML(n) +
           '</span></label>' + (shape ? (shapeReferences.includes(n) ? '<p class="footnote"><strong>Referência Shape 3D</strong> · registre carga, repetições e RIR com o mesmo equipamento por quatro semanas.</p>' : '')+'<p class="footnote">Meta: '+escapeHTML(reps)+'</p>'+
-            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>') : holiday ? '<p class="footnote">'+escapeHTML(reps+' · '+load)+'</p>'+(methodHoliday && targetRepetitions(reps)>0 ? '<p class="footnote">'+escapeHTML(exerciseHistory(data,n,shift(week,day),targetRepetitions(reps),Number(splitSetsReps(reps,true).sets)))+'</p>' : '') : '') + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
+            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '') : holiday ? '<p class="footnote">'+escapeHTML(reps+' · '+load)+'</p>' : '') + reference(n,reps,i) + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +
