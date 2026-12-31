@@ -1,9 +1,6 @@
 import {activeHolidayDay, TRAINER_PROGRESSION} from '../holidayPlan';
-import {effortFields} from '../effortInput';
 import {exerciseRest, formatRest} from '../exerciseRest';
 import {loadTarget,exerciseHistory, shapeNutrition, shapeReferences, targetRepetitions} from '../shape3d';
-import {productData} from '../productStorage';
-import {normalizeExercise} from '../productWeek';
 import { $, DAYS, PERSONAL_FREE_WEIGHTS_LABELS, PPL_LABELS, data, day, escapeHTML, plan, shapeForWorkout, shift, week } from '../main';
 import {FITNESS50_DEC14_LABELS} from '../planDec14';
 import type { ExtraExercise, WeekRecord } from '../model';
@@ -73,12 +70,10 @@ function restBetweenSets(name: string, prescription: string, guidance: string) {
     (unilateral ? ' após completar os dois lados' : '')+'</p>';
 }
 
-function seriesButton(name:string,index:number,prescription:string){
+function draftSlots(name:string,prescription:string){
  if(isCardioExercise(name)||!/^\s*\d+\s*[×x]/i.test(prescription))return '';
- const p=productData();
- const id=p.plans[week]?.[day]?.[index]?.id??normalizeExercise(name)+':'+index;
- const count=Object.values(p.series).filter(set=>set.week===week&&set.day===day&&set.exerciseId===id).length;
- return effortFields+'<button class="secondary" data-product-set="'+index+'" type="button">Registrar série concluída'+(count?' ('+count+' salvas)':'')+'</button>';
+ // Dois espaços invisíveis mantêm os índices dos rascunhos anteriores.
+ return '<input type="hidden" disabled><input type="hidden" disabled>';
 }
 
 export function renderWeek() {
@@ -144,7 +139,7 @@ export function renderWeek() {
           '><span>' +
           escapeHTML(n) +
           '</span></label>' + (shape ? (shapeReferences.includes(n) ? '<p class="footnote"><strong>Referência Shape 3D</strong> · registre carga, repetições e RIR com o mesmo equipamento por quatro semanas.</p>' : '')+'<p class="footnote">Meta: '+escapeHTML(reps)+'</p>'+
-            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '') : holiday ? '<p class="footnote">'+escapeHTML(reps+' · '+load)+'</p>' : '') + reference(n,reps,i) + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + seriesButton(n,i,reps) +
+            (isCardioExercise(n) ? '<p>'+escapeHTML(load)+'</p>' : '') : holiday ? '<p class="footnote">'+escapeHTML(reps+' · '+load)+'</p>' : '') + reference(n,reps,i) + restBetweenSets(n, /^\s*\d+\s*[×x]/i.test(String(record['reps'+i] ?? '')) ? record['reps'+i] : reps, load) + draftSlots(n,reps) +
           (/^https:\/\/www\.youtube\.com\/(?:watch\?v=|results\?search_query=)/.test(load)
             ? '<p><a href="' + escapeHTML(load) + '" target="_blank" rel="noopener noreferrer">Abrir videoaula ↗</a></p>'
             : '') +
