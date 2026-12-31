@@ -78,7 +78,8 @@ function seriesButton(name:string,index:number,prescription:string){
  const p=productData();
  const id=p.plans[week]?.[day]?.[index]?.id??normalizeExercise(name)+':'+index;
  const count=Object.values(p.series).filter(set=>set.week===week&&set.day===day&&set.exerciseId===id).length;
- return effortFields+'<button class="secondary" data-product-set="'+index+'" type="button">Registrar série concluída'+(count?' ('+count+' salvas)':'')+'</button>';
+ // Preserve a ordem dos campos nos rascunhos antigos sem exibir a seção de esforço.
+ return '<div hidden>'+effortFields+'</div><button class="secondary" data-product-set="'+index+'" type="button">Registrar série concluída'+(count?' ('+count+' salvas)':'')+'</button>';
 }
 
 export function renderWeek() {
